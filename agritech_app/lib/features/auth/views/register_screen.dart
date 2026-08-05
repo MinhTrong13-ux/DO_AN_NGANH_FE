@@ -355,7 +355,7 @@ class RegisterScreen extends StatelessWidget {
   Widget _buildDropdown(
       String label,
       String hint,
-      Rxn<int> selectedValue,
+      Rxn selectedValue,
       RxList<Map<String, dynamic>> items,
       {required Function(int?) onChanged}
       ) {

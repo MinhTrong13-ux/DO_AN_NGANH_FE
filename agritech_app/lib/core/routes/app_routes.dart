@@ -4,7 +4,9 @@ import '../../features/farmer/views/farmer_home_screen.dart';
 import '../../features/company/views/company_home_screen.dart';
 import '../../features/store/views/store_home_screen.dart';
 import'../../features/auth/views/register_screen.dart';
+import '../../features/farmer/views/field_registration_screen.dart';
 import '../storage/local_storage.dart';
+import '../../features/farmer/views/crop_detail_screen.dart';
 
 class AppRoutes {
   static const login = '/login';
@@ -12,13 +14,17 @@ class AppRoutes {
   static const companyHome = '/company-home';
   static const storeHome = '/store-home';
   static const register = '/register';
+  static const fieldRegistration = '/field-registration';
+  static const cropDetail = '/crop-detail';
 
   static final routes = [
     GetPage(name: login, page: () => LoginScreen()),
-    GetPage(name: farmerHome, page: () => const FarmerHomeScreen()),
+    GetPage(name: farmerHome, page: () => FarmerHomeScreen()),
     GetPage(name: companyHome, page: () => const CompanyHomeScreen()),
     GetPage(name: storeHome, page: () => const StoreHomeScreen()),
     GetPage(name: register, page: () => RegisterScreen()),
+    GetPage(name: fieldRegistration, page: () => FieldRegistrationScreen()),
+    GetPage(name: cropDetail, page: () => CropDetailScreen()),
   ];
 
   static String getInitialRoute() {

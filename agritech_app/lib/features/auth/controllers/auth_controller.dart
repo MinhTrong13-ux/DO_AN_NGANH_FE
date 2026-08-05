@@ -2,9 +2,10 @@ import 'package:get/get.dart';
 import 'package:dio/dio.dart';
 import '../../../core/storage/local_storage.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/constants/api_constants.dart';
 
 class AuthController extends GetxController {
-  final Dio _dio = Dio(BaseOptions(baseUrl: 'http://192.168.1.219:8000/'));
+  final Dio _dio = Dio();
   var isLoading = false.obs;
 
   Future<void> login (String phone, String password) async {
@@ -13,7 +14,7 @@ class AuthController extends GetxController {
 
       _dio.options.headers.remove('Authorization');
 
-      final tokenResponse = await _dio.post('http://192.168.1.219:8000/o/token/',
+      final tokenResponse = await _dio.post(ApiConstants.login,
         data: {
           'username': phone,
           'password': password,
@@ -45,7 +46,7 @@ class AuthController extends GetxController {
     try{
       _dio.options.headers['Authorization'] = 'Bearer $accessToken';
 
-      final profileResponse = await _dio.get('users/me/');
+      final profileResponse = await _dio.get(ApiConstants.baseUrl + '/users/me/');
 
       if (profileResponse.statusCode == 200){
         final profileData = profileResponse.data;

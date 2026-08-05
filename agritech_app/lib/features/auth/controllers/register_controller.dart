@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/constants/api_constants.dart';
 
 class RegisterController extends GetxController{
   var currentStep = 1.obs;
@@ -25,7 +26,6 @@ class RegisterController extends GetxController{
   final bankAccountNameController = TextEditingController();
 
   final Dio dio = Dio();
-  final String apiUrl = 'http://192.168.1.219:8000';
   @override
   void onInit() {
     super.onInit();
@@ -34,7 +34,7 @@ class RegisterController extends GetxController{
 
   Future<void> fetchProvinces() async {
     try {
-      final response = await dio.get('$apiUrl/provinces/');
+      final response = await dio.get(ApiConstants.getProvinces);
       provinces.value = List<Map<String, dynamic>>.from(response.data);
     } catch (e) {
       print('Lỗi lấy Tỉnh: $e');
@@ -45,7 +45,7 @@ class RegisterController extends GetxController{
   Future<void> fetchCommunes(int provinceId) async {
     try {
       final response = await dio.get(
-        '$apiUrl/communes/',
+        ApiConstants.getCommunes,
         queryParameters: {'province_id': provinceId},
       );
       communes.value = List<Map<String, dynamic>>.from(response.data);
@@ -187,7 +187,7 @@ class RegisterController extends GetxController{
 
     try {
       final response = await dio.post(
-        '$apiUrl$endpoint',
+        '$ApiConstants.baseUrl$endpoint',
         data: requestData,
       );
 
