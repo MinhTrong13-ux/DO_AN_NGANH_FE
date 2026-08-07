@@ -7,6 +7,7 @@ import'../../features/auth/views/register_screen.dart';
 import '../../features/farmer/views/field_registration_screen.dart';
 import '../storage/local_storage.dart';
 import '../../features/farmer/views/crop_detail_screen.dart';
+import '../../../features/farmer/views/create_crop_screen.dart';
 
 class AppRoutes {
   static const login = '/login';
@@ -16,6 +17,8 @@ class AppRoutes {
   static const register = '/register';
   static const fieldRegistration = '/field-registration';
   static const cropDetail = '/crop-detail';
+  static const createCrop = '/create-crop';
+
 
   static final routes = [
     GetPage(name: login, page: () => LoginScreen()),
@@ -25,6 +28,7 @@ class AppRoutes {
     GetPage(name: register, page: () => RegisterScreen()),
     GetPage(name: fieldRegistration, page: () => FieldRegistrationScreen()),
     GetPage(name: cropDetail, page: () => CropDetailScreen()),
+    GetPage(name: createCrop, page: () => CreateCropScreen()),
   ];
 
   static String getInitialRoute() {

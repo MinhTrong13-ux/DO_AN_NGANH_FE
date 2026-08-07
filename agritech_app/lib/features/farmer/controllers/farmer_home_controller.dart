@@ -19,6 +19,7 @@ class FarmerHomeController extends GetxController {
   var fieldsList = <dynamic>[].obs;
   var cropsList = <dynamic>[].obs;
   var isLoadingData = false.obs;
+  var searchQuery = ''.obs;
 
   var firstName = 'Nông dân'.obs;
   var lastName = ''.obs;
@@ -32,6 +33,7 @@ class FarmerHomeController extends GetxController {
     return '${lastName.value} ${firstName.value}'.trim();
   }
 
+
   final Dio dio = Dio();
 
   @override
@@ -43,7 +45,14 @@ class FarmerHomeController extends GetxController {
     fetchProvincesAndInitWeather();
     fetchFields();
     fetchCrops();
+
+    debounce(
+      searchQuery,
+          (String query) => fetchFields(keyword: query),
+      time: const Duration(milliseconds: 500),
+    );
   }
+
 
   void _setupDioHeader() {
     final token = LocalStorage.getAccessToken();
@@ -190,11 +199,15 @@ Future<void> _initUserData() async {
     rainChance.value = '--%';
   }
 
-  Future<void> fetchFields() async {
+  Future<void> fetchFields({String keyword = ''}) async {
     isLoadingData.value = true;
     try {
       _setupDioHeader();
-      final response = await dio.get(ApiConstants.getFields);
+      String url = ApiConstants.getFields;
+      if (keyword.isNotEmpty) {
+        url += '?search=$keyword';
+      }
+      final response = await dio.get(url);
 
       if (response.statusCode == 200) {
         fieldsList.assignAll(response.data);

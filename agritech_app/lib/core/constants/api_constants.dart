@@ -1,5 +1,5 @@
 class ApiConstants {
-  static const String baseUrl = 'http://192.168.1.43:8000';
+  static const String baseUrl = 'http://192.168.1.113:8000';
 
   static const String login = '$baseUrl/o/token/';
   static const String registerFarmer = '$baseUrl/farmers/';
@@ -12,5 +12,8 @@ class ApiConstants {
   static String getFarmerProfile(int id) => '$baseUrl/farmers/$id/';
   static String getCompanyProfile(int id) => '$baseUrl/companies/$id/';
   static String getStoreProfile(int id) => '$baseUrl/stores/$id/';
-
+  static String createExpense = '$baseUrl/expenses/';
+  static String generateTasks(int cropId) => '$baseUrl/cropseasons/$cropId/generate-tasks/';
+  static String getRiceVarieties = '$baseUrl/ricevarieties/';
+  static String createCrop = '$baseUrl/cropseasons/create/';
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../features/auth/controllers/field_registration_controller.dart';
+import '../controllers/field_registration_controller.dart';
 
 class FieldRegistrationScreen extends StatelessWidget {
   final controller = Get.put(FieldRegistrationController());

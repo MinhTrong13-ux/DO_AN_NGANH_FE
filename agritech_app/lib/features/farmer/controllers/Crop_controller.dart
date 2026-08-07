@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/constants/api_constants.dart';
+import '../../../core/routes/app_routes.dart';
 import '../../../core/storage/local_storage.dart';
 
 class CropDetailController extends GetxController {
@@ -8,6 +10,18 @@ class CropDetailController extends GetxController {
   var ongoingCrop = Rxn<Map<String, dynamic>>();
   var historyCrops = <Map<String, dynamic>>[].obs;
   var isLoading = false.obs;
+  var searchQuery = ''.obs;
+  final isAddingExpense = false.obs;
+
+  final expenseCategories = {
+    'FERTILIZER': 'Phân bón',
+    'PESTICIDE': 'Thuốc trừ sâu',
+    'SEED': 'Lúa giống',
+    'SALARY': 'Tiền mướn nhân công',
+    'DRONE': 'Thuê máy bay',
+    'OTHER': 'Chi phí khác',
+  };
+
 
   final Dio dio = Dio();
 
@@ -16,6 +30,49 @@ class CropDetailController extends GetxController {
     super.onInit();
     _setupDioHeader();
     _initFieldData();
+    debounce(
+      searchQuery,
+          (String query) => fetchCropSeasons(keyword: query),
+      time: const Duration(milliseconds: 500),
+    );
+
+  }
+  Future<void> addExpense({required String categoryCode,required double amount,required String note}) async {
+    final crop = ongoingCrop.value;
+    if (crop == null) return;
+    isAddingExpense.value = true;
+    try{
+      final response = await dio.post(
+        ApiConstants.createExpense,
+        data: {
+          'crop_season': crop['id'],
+          'category': categoryCode,
+          'amount': amount,
+          'note': note,
+        },
+      );
+      if(response.statusCode == 201) {
+        Get.back();
+        Get.snackbar(
+          'Thành công',
+          'Đã ghi nhận chi phí mới',
+          backgroundColor: Colors.green[600],
+          colorText: Colors.white,
+        );
+
+        await fetchCropSeasons(fieldId: crop['field_id']);
+      }
+    } catch (e) {
+      print('Lỗi khi thêm chi phí: $e');
+      Get.snackbar(
+        'Lỗi',
+        'Không thể thêm chi phí, vui lòng thử lại!',
+        backgroundColor: Colors.red[600],
+        colorText: Colors.white,
+      );
+    } finally {
+      isAddingExpense.value = false;
+    }
   }
 
   void _setupDioHeader() {
@@ -30,24 +87,34 @@ class CropDetailController extends GetxController {
     if (args is Map) {
       currentField.value = Map<String, dynamic>.from(args['field'] ?? args);
       if (currentField['id'] != null) {
-        fetchCropSeasons(currentField['id']);
+        fetchCropSeasons(fieldId: currentField['id']);
       }
     }
   }
 
-  Future<void> fetchCropSeasons(int fieldId) async {
-    isLoading.value = true;
+  Future<void> fetchCropSeasons({int? fieldId,String? keyword}) async {
+    final id = fieldId ?? currentField['id'];
+    if (id == null) return;
+    final searchStr = keyword ?? searchQuery.value;
+    if(searchStr.isEmpty) {
+      isLoading.value = true;
+    }
     try {
-      final response = await dio.get('${ApiConstants.getCrops}?field_id=$fieldId');
+      String url = '${ApiConstants.getCrops}?field_id=$id';
+      if (searchStr.isNotEmpty) {
+        url += '&search=$searchStr';
+      }
+      final response = await dio.get(url);
 
       if (response.statusCode == 200) {
-        final List rawData = response.data is Map ? (response.data['results'] ?? []) : response.data;
+        final List rawData = response.data;
         final data = List<Map<String, dynamic>>.from(rawData);
-
-        final active = data.where((c) => c['status'] == 'ONGOING' || c['status'] == 'PREPARE').toList();
+        if(searchStr.isEmpty) {
+          final active = data.where((c) =>
+          c['status'] == 'ONGOING' || c['status'] == 'PREPARE').toList();
+          ongoingCrop.value = active.isNotEmpty ? active.first : null;
+        }
         final completed = data.where((c) => c['status'] == 'COMPLETED').toList();
-
-        ongoingCrop.value = active.isNotEmpty ? active.first : null;
         historyCrops.assignAll(completed);
       }
     } catch (e) {
@@ -63,8 +130,8 @@ class CropDetailController extends GetxController {
     final unitKey = currentField['unit']?.toString().toUpperCase() ?? '';
 
     switch (unitKey) {
-      case 'BIG': return '$area Công (Lớn)';
-      case 'SMALL': return '$area Công (Nhỏ)';
+      case 'BIG': return '$area Công Tầm Lớn';
+      case 'SMALL': return '$area Công Tầm Nhỏ';
       case 'HECTA': return '$area Hecta';
       default: return '$area $unitKey';
     }
@@ -115,7 +182,7 @@ class CropDetailController extends GetxController {
 
   String _formatCurrency(double amount) {
     if (amount <= 0) return '0 VNĐ';
-    if (amount >= 1000000) return '${(amount / 1000000).toStringAsFixed(1)}M VNĐ';
+    if (amount >= 1000000) return '${(amount / 1000000).toStringAsFixed(1)} Triệu VNĐ';
     return '${amount.toInt()} VNĐ';
   }
 
@@ -150,9 +217,9 @@ class CropDetailController extends GetxController {
   }
 
   void goToCreateCrop() {
-    Get.toNamed('/create-crop', arguments: {'field': currentField})?.then((_) {
-      if (currentField['id'] != null) {
-        fetchCropSeasons(currentField['id']);
+    Get.toNamed(AppRoutes.createCrop, arguments: {'field': currentField})?.then((result) {
+      if (result == true && currentField['id'] != null) {
+        fetchCropSeasons(fieldId: currentField['id']);
       }
     });
   }

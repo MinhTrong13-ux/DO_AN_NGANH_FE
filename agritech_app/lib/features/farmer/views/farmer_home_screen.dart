@@ -1,7 +1,7 @@
 import 'package:agritech_app/core/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../features/auth/controllers/farmer_home_controller.dart';
+import '../controllers/farmer_home_controller.dart';
 import '../../auth/controllers/auth_controller.dart';
 
 class FarmerHomeScreen extends StatelessWidget {
@@ -38,7 +38,7 @@ class FarmerHomeScreen extends StatelessWidget {
                 children: [
                   const Text(
                     'Xin chào,',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                    style: TextStyle(fontSize: 12, color: Colors.black),
                   ),
                   Obx(() => Text(
                     controller.fullName,
@@ -98,7 +98,48 @@ class FarmerHomeScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      onChanged: (value) => controller.searchQuery.value = value,
+                      decoration: InputDecoration(
+                        hintText: 'Tìm kiếm ruộng theo tên, địa chỉ...',
+                        hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.green[600]!),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.green[700],
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.search, color: Colors.white),
+                      onPressed: () {
+                        FocusScope.of(context).unfocus();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               Obx(() {
                 if (controller.isLoadingData.value) {
                   return const Center(
@@ -122,14 +163,15 @@ class FarmerHomeScreen extends StatelessWidget {
                         Icon(Icons.landscape_outlined, size: 40, color: Colors.grey[400]),
                         const SizedBox(height: 8),
                         Text(
-                          'Chưa có ruộng nào được đăng ký',
+                          controller.searchQuery.value.isEmpty
+                              ? 'Chưa có ruộng nào được đăng ký'
+                              : 'Không tìm thấy kết quả phù hợp',
                           style: TextStyle(color: Colors.grey[600], fontSize: 13),
                         ),
                       ],
                     ),
                   );
                 }
-
                 return ListView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
