@@ -1,8 +1,7 @@
-import 'package:agritech_app/core/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/farmer_home_controller.dart';
-import '../../auth/controllers/auth_controller.dart';
+
 
 class FarmerHomeScreen extends StatelessWidget {
   final controller = Get.put(FarmerHomeController());
@@ -54,12 +53,6 @@ class FarmerHomeScreen extends StatelessWidget {
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.black87),
-            onPressed: () => {Get.offAllNamed(AppRoutes.login)},
-          ),
-        ],
       ),
 
       body: RefreshIndicator(
@@ -186,34 +179,6 @@ class FarmerHomeScreen extends StatelessWidget {
           ),
         ),
       ),
-
-      bottomNavigationBar: Obx(() => BottomNavigationBar(
-        currentIndex: controller.currentBottomNavIndex.value,
-        onTap: controller.changeBottomNavIndex,
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: Colors.green[800],
-        unselectedItemColor: Colors.grey[600],
-        selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-        unselectedLabelStyle: const TextStyle(fontSize: 12),
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Trang chủ',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.shopping_bag_outlined),
-            label: 'Mua vật tư',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.assignment_turned_in_outlined),
-            label: 'Công việc',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.event_note_outlined),
-            label: 'Sự kiện',
-          ),
-        ],
-      )),
     );
   }
 
@@ -240,7 +205,7 @@ class FarmerHomeScreen extends StatelessWidget {
                     SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        'Thời tiết nông nghiệp',
+                        'Thời tiết hôm nay',
                         style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                         overflow: TextOverflow.ellipsis,maxLines: 2,
                       ),

@@ -162,7 +162,7 @@ class RegisterScreen extends StatelessWidget {
             const SizedBox(width: 16),
             Expanded(
               child: _buildDropdown(
-                'Xã ',
+                'Xã',
                 'Chọn Xã',
                 controller.selectedCommuneId,
                 controller.communes,
@@ -207,11 +207,17 @@ class RegisterScreen extends StatelessWidget {
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 10),
-          _buildTextField(
-            controller.bankIdController,
-            'Mã ngân hàng',
-            'VD: VCB, MB...',
+
+          _buildDropdown(
+            'Ngân hàng',
+            'Chọn ngân hàng',
+            controller.selectedBankId,
+            controller.banks,
+            onChanged: (value) {
+              controller.onBankChanged(value);
+            },
           ),
+
           _buildTextField(
             controller.bankAccountNoController,
             'Số tài khoản',
@@ -355,10 +361,10 @@ class RegisterScreen extends StatelessWidget {
   Widget _buildDropdown(
       String label,
       String hint,
-      Rxn selectedValue,
-      RxList<Map<String, dynamic>> items,
-      {required Function(int?) onChanged}
-      ) {
+      Rxn<int> selectedValue,
+      RxList<Map<String, dynamic>> items, {
+        required Function(int?) onChanged,
+      }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
       child: Column(
@@ -366,41 +372,52 @@ class RegisterScreen extends StatelessWidget {
         children: [
           Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
           const SizedBox(height: 8),
-          Obx(() => DropdownButtonFormField<int>(
-            value: selectedValue.value,
-            isExpanded: true,
-            decoration: InputDecoration(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.grey[300]!),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.grey[300]!),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Colors.green, width: 2),
-              ),
-            ),
-            hint: Text(hint, style: TextStyle(color: Colors.grey[400])),
-            items: items.isEmpty
-                ? []
-                : items.map((item) {
-              return DropdownMenuItem<int>(
-                value: item['id'] as int,
-                child: Text(
-                  item['name'] ?? '',
-                  overflow: TextOverflow.ellipsis,
+          Obx(() {
+            int? safeValue = selectedValue.value;
+            if (safeValue != null && !items.any((item) => item['id'] == safeValue)) {
+              safeValue = null;
+            }
+
+            return DropdownButtonFormField<int>(
+              value: safeValue,
+              isExpanded: true,
+              decoration: InputDecoration(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
                 ),
-              );
-            }).toList(),
-            onChanged: onChanged,
-          )),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(color: Colors.grey[300]!),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(color: Colors.grey[300]!),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Colors.green, width: 2),
+                ),
+              ),
+              hint: Text(hint, style: TextStyle(color: Colors.grey[400])),
+              items: items.isEmpty
+                  ? []
+                  : items.map((item) {
+                String displayText = item.containsKey('code')
+                    ? '${item['code']} - ${item['bank_name']}'
+                    : item['name'] ?? '';
+
+                return DropdownMenuItem<int>(
+                  value: item['id'] as int,
+                  child: Text(
+                    displayText,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                );
+              }).toList(),
+              onChanged: onChanged,
+            );
+          }),
         ],
       ),
     );

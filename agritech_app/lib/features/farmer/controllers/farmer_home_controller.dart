@@ -4,9 +4,9 @@ import 'package:get/get.dart';
 import '../../../core/storage/local_storage.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../shared/controllers/location_mixin.dart';
 
-class FarmerHomeController extends GetxController {
-  var provinces = <Map<String, dynamic>>[].obs;
+class FarmerHomeController extends GetxController with LocationMixin {
   var selectedProvince = Rxn<Map<String, dynamic>>();
 
   var weatherCity = 'Đang tải...'.obs;
@@ -25,7 +25,7 @@ class FarmerHomeController extends GetxController {
   var lastName = ''.obs;
   var userAvatarUrl = ''.obs;
   var provinceId = 0.obs;
-  int? userId ;
+  int? userId;
   var currentBottomNavIndex = 0.obs;
 
   String get fullName {
@@ -33,18 +33,16 @@ class FarmerHomeController extends GetxController {
     return '${lastName.value} ${firstName.value}'.trim();
   }
 
-
   final Dio dio = Dio();
+
+  @override
+  Dio get dioClient => dio;
 
   @override
   void onInit() {
     super.onInit();
     _setupDioHeader();
     _initUserData();
-    fetchUserProfile();
-    fetchProvincesAndInitWeather();
-    fetchFields();
-    fetchCrops();
 
     debounce(
       searchQuery,
@@ -53,18 +51,18 @@ class FarmerHomeController extends GetxController {
     );
   }
 
-
   void _setupDioHeader() {
     final token = LocalStorage.getAccessToken();
     if (token != null && token.isNotEmpty) {
       dio.options.headers['Authorization'] = 'Bearer $token';
     }
   }
-Future<void> _initUserData() async {
+
+  Future<void> _initUserData() async {
     _setupDioHeader();
     userId = LocalStorage.getUserId();
     if (userId != null) {
-      fetchUserProfile();
+      await fetchUserProfile();
     } else {
       print('Cảnh báo: Không tìm thấy userId trong LocalStorage!');
     }
@@ -72,7 +70,8 @@ Future<void> _initUserData() async {
     await fetchProvincesAndInitWeather();
     fetchFields();
     fetchCrops();
-}
+  }
+
   Future<void> fetchUserProfile() async {
     if (userId == null) return;
     try {
@@ -84,7 +83,7 @@ Future<void> _initUserData() async {
         firstName.value = data['first_name'] ?? 'Nông dân';
         lastName.value = data['last_name'] ?? '';
         userAvatarUrl.value = data['avatar'] ?? data['image'] ?? '';
-        provinceId.value = data['province'] ?? 0;
+        provinceId.value = int.tryParse(data['province']?.toString() ?? '0') ?? 0;
       }
     } catch (e) {
       print('Lỗi tải thông tin user từ API: $e');
@@ -93,24 +92,20 @@ Future<void> _initUserData() async {
 
   Future<void> fetchProvincesAndInitWeather() async {
     try {
-      final response = await dio.get(ApiConstants.getProvinces);
-      if (response.statusCode == 200) {
-        final List dynamicList = (response.data is Map && response.data.containsKey('results'))
-            ? response.data['results']
-            : response.data;
+      await fetchProvinces(initialProvinceId: provinceId.value != 0 ? provinceId.value : null);
 
-        provinces.assignAll(List<Map<String, dynamic>>.from(dynamicList));
+      if (provinces.isNotEmpty) {
+        final targetId = selectedProvinceId.value ?? provinces.first['id'];
 
-        if (provinces.isNotEmpty) {
-          final userProvince = provinces.firstWhere(
-                  (p) => p['id'] == provinceId.value,
-              orElse: () => provinces.first,
-          );
-
-          selectedProvince.value = userProvince;
-          String provinceName = selectedProvince.value!['name'] ?? 'An Giang';
-          fetchWeatherData(provinceName);
-        }
+        final userProvince = provinces.firstWhere(
+              (p) => p['id'] == targetId,
+          orElse: () => provinces.first,
+        );
+        selectedProvince.value = userProvince;
+        String provinceName = selectedProvince.value!['name'] ?? 'An Giang';
+        fetchWeatherData(provinceName);
+      } else {
+        fetchWeatherData('An Giang');
       }
     } catch (e) {
       print('Lỗi tải tỉnh thành: $e');
@@ -121,6 +116,9 @@ Future<void> _initUserData() async {
   void onProvinceSelected(Map<String, dynamic>? newProvince) {
     if (newProvince != null) {
       selectedProvince.value = newProvince;
+      int? newId = int.tryParse(newProvince['id']?.toString() ?? '');
+      onProvinceChanged(newId);
+
       String provinceName = newProvince['name'] ?? '';
       if (provinceName.isNotEmpty) {
         fetchWeatherData(provinceName);
@@ -149,9 +147,7 @@ Future<void> _initUserData() async {
           .trim();
 
       String targetCity = provinceToCityMap[rawName] ?? rawName;
-
       String searchQuery = targetCity;
-
 
       final response = await dio.get(
         'https://api.openweathermap.org/data/2.5/forecast',
@@ -271,7 +267,7 @@ Future<void> _initUserData() async {
   }
 
   void goToProfile() {
-    Get.toNamed('/profile');
+    Get.toNamed(AppRoutes.profile);
   }
 
   void addField() async {
@@ -280,7 +276,7 @@ Future<void> _initUserData() async {
   }
 
   void editField(dynamic field) async {
-    await Get.toNamed('/edit-field', arguments: field);
+    await Get.toNamed(AppRoutes.fieldRegistration, arguments: {'fieldId': field['id']});
     fetchFields();
   }
 
@@ -296,7 +292,7 @@ Future<void> _initUserData() async {
         Get.back();
         try {
           _setupDioHeader();
-          final response = await dio.delete('${ApiConstants.getFields}$id/');
+          final response = await dio.delete(ApiConstants.deleteField(id));
           if (response.statusCode == 200 || response.statusCode == 204) {
             fieldsList.removeWhere((item) => item['id'] == id);
             Get.snackbar('Thành công', 'Đã xóa ruộng khỏi hệ thống',
@@ -308,22 +304,5 @@ Future<void> _initUserData() async {
         }
       },
     );
-  }
-
-  void changeBottomNavIndex(int index) {
-    currentBottomNavIndex.value = index;
-    switch (index) {
-      case 0:
-        break;
-      case 1:
-        Get.toNamed('/supplies');
-        break;
-      case 2:
-        Get.toNamed('/daily-tasks');
-        break;
-      case 3:
-        Get.toNamed('/events');
-        break;
-    }
   }
 }

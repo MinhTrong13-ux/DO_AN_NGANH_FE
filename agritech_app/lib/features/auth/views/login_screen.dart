@@ -6,9 +6,7 @@ import '../../../core/routes/app_routes.dart';
 class LoginScreen extends StatelessWidget {
   LoginScreen({Key? key}) : super(key: key);
 
-  final AuthController authController = Get.put(AuthController());
-  final TextEditingController phoneController = TextEditingController();
-  final TextEditingController passwordController = TextEditingController();
+  final AuthController authController = Get.find<AuthController>();
 
   @override
   Widget build(BuildContext context) {
@@ -36,8 +34,9 @@ class LoginScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 40),
+
               TextField(
-                controller: phoneController,
+                controller: authController.phoneController,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
                   labelText: 'Số điện thoại',
@@ -47,8 +46,9 @@ class LoginScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
+
               TextField(
-                controller: passwordController,
+                controller: authController.passwordController,
                 obscureText: true,
                 decoration: const InputDecoration(
                   labelText: 'Mật khẩu',
@@ -73,8 +73,8 @@ class LoginScreen extends StatelessWidget {
                       ),
                     ),
                     onPressed: () {
-                      if (phoneController.text.isEmpty ||
-                          passwordController.text.isEmpty) {
+                      if (authController.phoneController.text.isEmpty ||
+                          authController.passwordController.text.isEmpty) {
                         Get.snackbar(
                           'Lỗi',
                           'Vui lòng nhập đầy đủ thông tin',
@@ -83,8 +83,8 @@ class LoginScreen extends StatelessWidget {
                         return;
                       }
                       authController.login(
-                        phoneController.text.trim(),
-                        passwordController.text.trim(),
+                        authController.phoneController.text.trim(),
+                        authController.passwordController.text.trim(),
                       );
                     },
                     child: const Text(
@@ -119,7 +119,6 @@ class LoginScreen extends StatelessWidget {
                   ),
                 ],
               ),
-
             ],
           ),
         ),

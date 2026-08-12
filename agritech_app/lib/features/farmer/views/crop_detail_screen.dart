@@ -234,189 +234,218 @@ class CropDetailScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Colors.grey[200]!),
         ),
-        child: const Text('Chưa có mùa vụ nào đang canh tác.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+        child: const Text(
+          'Chưa có mùa vụ nào đang canh tác.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.grey),
+        ),
       );
     }
 
     final varietyName = controller.getVarietyName(crop);
     final cropName = controller.getCropName(crop);
 
-    final sowDateFormatted = formatDate(crop['sowing_days']);
-    final harvestDateFormatted = formatDate(crop['expected_harvest']);
+    final sowDateFormatted = AppUtils.formatDate(crop['sowing_days']);
+    final harvestDateFormatted = AppUtils.formatDate(crop['expected_harvest']);
 
     final progress = controller.calculateProgress(crop['sowing_days'], crop['expected_harvest']);
-
-    final currentStage = controller.getCurrentStage(crop);
     final currentCost = controller.getCurrentCost(crop);
 
+    int riceAgeDays = 0;
+    if (crop['sowing_days'] != null) {
+      final sowDate = DateTime.tryParse(crop['sowing_days'].toString());
+      if (sowDate != null) {
+        final diff = DateTime.now().difference(sowDate).inDays;
+        riceAgeDays = diff < 0 ? 0 : diff;
+      }
+    }
+
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey[200]!),
       ),
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: Colors.green[50],
-                child: Icon(Icons.grass, color: Colors.green[700]),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => controller.goToTaskList(crop as int),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(cropName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text('Giống: $varietyName', style: TextStyle(fontSize: 14, color: Colors.grey[700])),
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundColor: Colors.green[50],
+                      child: Icon(Icons.grass, color: Colors.green[700]),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(cropName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 4),
+                          Text('Giống: $varietyName', style: TextStyle(fontSize: 14, color: Colors.black)),
+                        ],
+                      ),
+                    ),
+
+                    SizedBox(
+                      height: 24,
+                      width: 24,
+                      child: PopupMenuButton<String>(
+                        padding: EdgeInsets.zero,
+                        icon: Icon(Icons.more_vert, color: Colors.grey[600]),
+                        onSelected: (value) {
+                          // if (value == 'edit') {
+                          //   controller.editCrop(crop);
+                          // }
+                          if (value == 'delete') {
+                            final cropId = crop['id'] is int
+                                ? crop['id']
+                                : int.tryParse(crop['id']?.toString() ?? '');
+
+                            if (cropId != null) {
+                              controller.deleteCrop(cropId);
+                            } else {
+                              Get.snackbar('Lỗi', 'Không tìm thấy ID mùa vụ');
+                            }
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Row(
+                              children: [
+                                Icon(Icons.edit, size: 20, color: Colors.blue),
+                                SizedBox(width: 8),
+                                Text('Chỉnh sửa'),
+                              ],
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                Icon(Icons.delete, size: 20, color: Colors.red),
+                                SizedBox(width: 8),
+                                Text('Xóa', style: TextStyle(color: Colors.red)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: crop['status'] == 'PREPARE' ? Colors.orange[700] : Colors.green[800],
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
+                const Divider(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Icon(Icons.autorenew, color: Colors.white, size: 12),
-                    const SizedBox(width: 4),
-                    Text(
-                      crop['status'] == 'PREPARE' ? 'Chuẩn bị' : 'Đang phát triển',
-                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                    _buildDataCol('Ngày gieo sạ', sowDateFormatted),
+                    _buildDataCol('Dự kiến thu hoạch', harvestDateFormatted),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Chi phí hiện tại', style: TextStyle(fontSize: 14, color: Colors.black)),
+                        const SizedBox(height: 4),
+                        Text(
+                          currentCost,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.red[700],
+                          ),
+                        ),
+                      ],
+                    ),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: () {
+                        Get.bottomSheet(
+                          const AddExpenseBottomSheet(),
+                          isScrollControlled: true,
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.green[50],
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: Colors.green[200]!),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.add, size: 16, color: Colors.green[700]),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Thêm chi phí',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.green[700],
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const Divider(height: 24),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildDataCol('Ngày gieo sạ', sowDateFormatted),
-              _buildDataCol('Dự kiến thu hoạch', harvestDateFormatted),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Công việc mùa vụ', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                  const SizedBox(height: 4),
-                  InkWell(
-                    onTap: () => showTaskListBottomSheet(crop),
-                    borderRadius: BorderRadius.circular(6),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.blue[50],
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.blue[200]!),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.assignment_outlined, size: 16, color: Colors.blue[700]),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Danh sách (${(crop['tasks'] as List? ?? []).where((t) => t['status'] == 'COMPLETED').length}/${(crop['tasks'] as List? ?? []).length})',
+
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Text('Tiến độ mùa vụ', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        const SizedBox(width: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.green[50],
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.green[200]!),
+                          ),
+                          child: Text(
+                            '$riceAgeDays ngày tuổi',
                             style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.blue[800],
+                              fontSize: 11,
+                              color: Colors.green[800],
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(width: 2),
-                          Icon(Icons.chevron_right, size: 16, color: Colors.blue[700]),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text(
-                    'Chi phí hiện tại',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    currentCost,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.red[700],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
-                  InkWell(
-                    borderRadius: BorderRadius.circular(6),
-                    onTap: () {
-                      Get.bottomSheet(
-                        const AddExpenseBottomSheet(),
-                        isScrollControlled: true,
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.green[50],
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.green[200]!),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.add, size: 16, color: Colors.green[700]),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Thêm',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.green[700],
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                    Text('${(progress * 100).toInt()}%', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value: progress,
+                  backgroundColor: Colors.grey[200],
+                  color: Colors.green[700],
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Tiến độ mùa vụ', style: TextStyle(fontSize: 12, color: Colors.grey)),
-              Text('${(progress * 100).toInt()}%', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          LinearProgressIndicator(
-            value: progress,
-            backgroundColor: Colors.grey[200],
-            color: Colors.green[700],
-            minHeight: 6,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -444,8 +473,8 @@ class CropDetailScreen extends StatelessWidget {
   }
 
   Widget _buildHistoryCard(Map<String, dynamic> crop) {
-    final sowDate = formatDate(crop['sowing_days']);
-    final harvestDate = formatDate(crop['expected_harvest']);
+    final sowDate = AppUtils.formatDate(crop['sowing_days']);
+    final harvestDate = AppUtils.formatDate(crop['expected_harvest']);
     final cropName = controller.getCropName(crop);
     final yieldText = controller.getYield(crop);
 
@@ -461,14 +490,29 @@ class CropDetailScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(backgroundColor: Colors.grey[200], child: Icon(Icons.agriculture, color: Colors.grey[700])),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(cropName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    Text('$sowDate - $harvestDate', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(cropName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          onPressed: () => controller.deleteCrop(crop['id']),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                          ),
+                          child: const Text('Xóa', style: TextStyle(color: Colors.red)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Giống: ${controller.getVarietyName(crop)} ($sowDate - $harvestDate)',
+                      style: TextStyle(fontSize: 14, color: Colors.black),
+                    ),
                   ],
                 ),
               ),

@@ -223,4 +223,40 @@ class CropDetailController extends GetxController {
       }
     });
   }
+  void goToTaskList(int Crop)
+  {
+    Get.toNamed(AppRoutes.createCrop, arguments: {'field': currentField})?.then((result) {
+      if (result == true && currentField['id'] != null) {
+        fetchCropSeasons(fieldId: currentField['id']);
+      }
+    });
+  }
+  void deleteCrop(int id) {
+    Get.defaultDialog(
+      title: 'Xác nhận xóa',
+      middleText: 'Bạn có chắc chắn muốn xóa mùa vụ này không?',
+      textConfirm: 'Xóa',
+      textCancel: 'Hủy',
+      confirmTextColor: Colors.white,
+      buttonColor: Colors.red,
+      onConfirm: () async {
+        Get.back();
+        try {
+          _setupDioHeader();
+          final response = await dio.delete(ApiConstants.deleteCrop(id));
+          if (response.statusCode == 200 || response.statusCode == 204) {
+            if (ongoingCrop.value != null && ongoingCrop.value!['id'] == id) {
+              ongoingCrop.value = null;
+            }
+            historyCrops.removeWhere((item) => item['id'] == id);
+            Get.snackbar('Thành công', 'Đã xóa mùa vụ khỏi hệ thống',
+                backgroundColor: Colors.green, colorText: Colors.white);
+          }
+        } on DioException catch (e) {
+          Get.snackbar('Lỗi', 'Không thể xóa mùa vụ này',
+              backgroundColor: Colors.red, colorText: Colors.white);
+        }
+      },
+    );
+  }
 }

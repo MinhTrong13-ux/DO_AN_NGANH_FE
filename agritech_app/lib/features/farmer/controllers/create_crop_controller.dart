@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
-
 import '../../../core/constants/api_constants.dart';
 import '../../../core/storage/local_storage.dart';
 
@@ -31,11 +30,14 @@ class CreateCropController extends GetxController {
       initialDate: selectedDate.value,
       firstDate: DateTime(2020),
       lastDate: DateTime(2030),
+      locale: const Locale('vi', 'VN'),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: ColorScheme.light(
               primary: Colors.green[700]!,
+              onPrimary: Colors.white,
+              onSurface: Colors.black87,
             ),
           ),
           child: child!,
@@ -126,7 +128,7 @@ Future<void> fetchRiceVarieties() async {
       );
 
     } catch (e) {
-      Get.snackbar('Lỗi', 'Đã xảy ra lỗi khi tạo mùa vụ!',
+      Get.snackbar('Lỗi', 'Bạn chỉ được tạo mùa vụ mới khi đã thu hoạch mùa vụ này!',
           backgroundColor: Colors.red[600], colorText: Colors.white);
     } finally {
       isLoading.value = false;
