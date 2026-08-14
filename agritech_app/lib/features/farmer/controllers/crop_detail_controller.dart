@@ -92,11 +92,11 @@ class CropDetailController extends GetxController {
     }
   }
 
-  Future<void> fetchCropSeasons({int? fieldId,String? keyword}) async {
+  Future<void> fetchCropSeasons({int? fieldId, String? keyword}) async {
     final id = fieldId ?? currentField['id'];
     if (id == null) return;
     final searchStr = keyword ?? searchQuery.value;
-    if(searchStr.isEmpty) {
+    if (searchStr.isEmpty) {
       isLoading.value = true;
     }
     try {
@@ -104,18 +104,16 @@ class CropDetailController extends GetxController {
       if (searchStr.isNotEmpty) {
         url += '&search=$searchStr';
       }
-      final response = await dio.get(url);
 
+      final response = await dio.get(url);
       if (response.statusCode == 200) {
         final List rawData = response.data;
         final data = List<Map<String, dynamic>>.from(rawData);
-        if(searchStr.isEmpty) {
-          final active = data.where((c) =>
-          c['status'] == 'ONGOING' || c['status'] == 'PREPARE').toList();
-          ongoingCrop.value = active.isNotEmpty ? active.first : null;
-        }
-        final completed = data.where((c) => c['status'] == 'COMPLETED').toList();
+        final validData = data.where((c) => c['active'] != false).toList();
+        final completed = validData.where((c) => c['status'] == 'COMPLETED').toList();
         historyCrops.assignAll(completed);
+        final active = validData.where((c) => c['status'] == 'ONGOING' || c['status'] == 'PREPARE').toList();
+        ongoingCrop.value = active.isNotEmpty ? active.first : null;
       }
     } catch (e) {
       print('Lỗi tải danh sách mùa vụ của ruộng: $e');
@@ -123,7 +121,6 @@ class CropDetailController extends GetxController {
       isLoading.value = false;
     }
   }
-
 
   String getFormattedArea() {
     final area = currentField['area'] ?? 0;
@@ -141,10 +138,8 @@ class CropDetailController extends GetxController {
     if (crop == null || crop['rice_variety'] == null) return 'Chưa cập nhật';
     return crop['rice_variety']['name']?.toString() ?? 'Chưa cập nhật';
   }
-
   String getYield(Map<String, dynamic>? crop) {
     if (crop == null || crop['harvest'] == null) return '--';
-
     final yieldKg = double.tryParse(crop['harvest']['yield_kg']?.toString() ?? '0') ?? 0.0;
     return '${(yieldKg / 1000).toStringAsFixed(1)} Tấn';
   }
@@ -155,7 +150,6 @@ class CropDetailController extends GetxController {
       final start = DateTime.parse(sowDate);
       final end = DateTime.parse(harvestDate);
       final now = DateTime.now();
-
       if (now.isBefore(start)) return 0.0;
       if (now.isAfter(end)) return 1.0;
 
@@ -170,7 +164,6 @@ class CropDetailController extends GetxController {
 
   String getCurrentCost(Map<String, dynamic>? crop) {
     if (crop == null) return '0 VNĐ';
-
     double cost = 0.0;
     if (crop['status'] == 'COMPLETED' && crop['harvest'] != null) {
       cost = double.tryParse(crop['harvest']['total_cost']?.toString() ?? '0') ?? 0.0;
@@ -186,27 +179,6 @@ class CropDetailController extends GetxController {
     return '${amount.toInt()} VNĐ';
   }
 
-  String getCurrentStage(Map<String, dynamic>? crop) {
-    if (crop == null) return 'Đang phát triển';
-
-    final List tasks = crop['tasks'] ?? [];
-    if (tasks.isEmpty) return 'Đang phát triển';
-
-    final pendingTask = tasks.firstWhere(
-          (task) => task['status'] == 'PENDING',
-      orElse: () => null,
-    );
-
-    if (pendingTask != null) {
-      return pendingTask['standard_process']?['title']?.toString() ?? 'Đang canh tác';
-    }
-
-    if (tasks.every((task) => task['status'] == 'COMPLETED')) {
-      return 'Chờ thu hoạch';
-    }
-
-    return 'Đang phát triển';
-  }
 
   String getCropName(Map<String, dynamic>? crop) {
     if (crop == null) return 'Lúa vụ mới';
@@ -223,40 +195,52 @@ class CropDetailController extends GetxController {
       }
     });
   }
-  void goToTaskList(int Crop)
-  {
-    Get.toNamed(AppRoutes.createCrop, arguments: {'field': currentField})?.then((result) {
+  void goToTaskList(int cropId, Map<String, dynamic> cropData) {
+    Get.toNamed(AppRoutes.dailyTasks, arguments: {
+      'crop_id': cropId,
+      'crop': cropData,
+    });
+  }
+
+  void editCrop(Map<String, dynamic> cropData) {
+    Get.toNamed(AppRoutes.createCrop, arguments: {
+      'field': currentField,
+      'crop': cropData,
+    })?.then((result) {
       if (result == true && currentField['id'] != null) {
         fetchCropSeasons(fieldId: currentField['id']);
       }
     });
   }
+
   void deleteCrop(int id) {
     Get.defaultDialog(
       title: 'Xác nhận xóa',
       middleText: 'Bạn có chắc chắn muốn xóa mùa vụ này không?',
       textConfirm: 'Xóa',
       textCancel: 'Hủy',
-      confirmTextColor: Colors.white,
-      buttonColor: Colors.red,
-      onConfirm: () async {
+      onConfirm: () {
         Get.back();
-        try {
-          _setupDioHeader();
-          final response = await dio.delete(ApiConstants.deleteCrop(id));
-          if (response.statusCode == 200 || response.statusCode == 204) {
-            if (ongoingCrop.value != null && ongoingCrop.value!['id'] == id) {
-              ongoingCrop.value = null;
-            }
-            historyCrops.removeWhere((item) => item['id'] == id);
-            Get.snackbar('Thành công', 'Đã xóa mùa vụ khỏi hệ thống',
-                backgroundColor: Colors.green, colorText: Colors.white);
-          }
-        } on DioException catch (e) {
-          Get.snackbar('Lỗi', 'Không thể xóa mùa vụ này',
-              backgroundColor: Colors.red, colorText: Colors.white);
-        }
+        _executeDeleteCrop(id);
       },
     );
+  }
+
+  void _executeDeleteCrop(int id) async {
+    try {
+      _setupDioHeader();
+      final response = await dio.delete(ApiConstants.deleteCrop(id));
+
+      if (response.statusCode == 200 || response.statusCode == 204) {
+        if (ongoingCrop.value != null && ongoingCrop.value!['id'] == id) {
+          ongoingCrop.value = null;
+        }
+        historyCrops.removeWhere((item) => item['id'] == id);
+
+        Get.snackbar('Thành công', 'Đã xóa mùa vụ');
+      }
+    } on DioException catch (e) {
+      Get.snackbar('Lỗi', 'Không thể xóa');
+    }
   }
 }

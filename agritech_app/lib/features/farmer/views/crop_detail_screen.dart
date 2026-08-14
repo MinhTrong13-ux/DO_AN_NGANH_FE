@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../controllers/Crop_controller.dart';
+import '../controllers/crop_detail_controller.dart';
 import '../../../core/utils.dart';
 import 'add_expense_bottom_sheet.dart';
 
@@ -60,7 +60,6 @@ class CropDetailScreen extends StatelessWidget {
               ],
             ),
           ),
-
           Obx(() {
             if (controller.isLoading.value) {
               return Container(
@@ -88,15 +87,13 @@ class CropDetailScreen extends StatelessWidget {
         ),
         child: ElevatedButton.icon(
           onPressed: controller.goToCreateCrop,
-          // 🌟 Thêm dòng icon này vào:
           icon: const Icon(Icons.add, color: Colors.white),
           label: const Text(
             'Đăng ký mùa vụ mới',
             style: TextStyle(
                 color: Colors.white,
                 fontSize: 16,
-                fontWeight: FontWeight.bold
-            ),
+                fontWeight: FontWeight.bold),
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.green[800],
@@ -270,7 +267,7 @@ class CropDetailScreen extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () => controller.goToTaskList(crop as int),
+          onTap: () => controller.goToTaskList(crop['id'], crop),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -294,7 +291,6 @@ class CropDetailScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-
                     SizedBox(
                       height: 24,
                       width: 24,
@@ -302,9 +298,9 @@ class CropDetailScreen extends StatelessWidget {
                         padding: EdgeInsets.zero,
                         icon: Icon(Icons.more_vert, color: Colors.grey[600]),
                         onSelected: (value) {
-                          // if (value == 'edit') {
-                          //   controller.editCrop(crop);
-                          // }
+                          if (value == 'edit') {
+                            controller.editCrop(crop);
+                          }
                           if (value == 'delete') {
                             final cropId = crop['id'] is int
                                 ? crop['id']
@@ -315,6 +311,9 @@ class CropDetailScreen extends StatelessWidget {
                             } else {
                               Get.snackbar('Lỗi', 'Không tìm thấy ID mùa vụ');
                             }
+                          }
+                          if (value == 'works') {
+                            controller.goToTaskList(crop['id'], crop);
                           }
                         },
                         itemBuilder: (context) => [
@@ -338,6 +337,16 @@ class CropDetailScreen extends StatelessWidget {
                               ],
                             ),
                           ),
+                          const PopupMenuItem(
+                            value: 'works',
+                            child: Row(
+                              children: [
+                                Icon(Icons.work, size: 20, color: Colors.blue),
+                                SizedBox(width: 8),
+                                Text('Công việc'),
+                              ],
+                            ),
+                          )
                         ],
                       ),
                     ),
@@ -374,7 +383,16 @@ class CropDetailScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                       onTap: () {
                         Get.bottomSheet(
-                          const AddExpenseBottomSheet(),
+                          AddExpenseBottomSheet(
+                            isLoading: controller.isAddingExpense,
+                            onSubmit: (categoryCode, amount, note) {
+                              controller.addExpense(
+                                categoryCode: categoryCode,
+                                amount: amount,
+                                note: note,
+                              );
+                            },
+                          ),
                           isScrollControlled: true,
                         );
                       },
@@ -565,6 +583,4 @@ class CropDetailScreen extends StatelessWidget {
       ],
     );
   }
-
-
 }

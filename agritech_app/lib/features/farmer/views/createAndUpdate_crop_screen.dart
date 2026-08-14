@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../controllers/create_crop_controller.dart';
+import '../controllers/createAndUpdate_crop_controller.dart';
 
 class CreateCropScreen extends StatelessWidget {
   final controller = Get.put(CreateCropController());
-
   CreateCropScreen({super.key});
 
   @override
@@ -15,10 +14,10 @@ class CreateCropScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         elevation: 1,
         iconTheme: const IconThemeData(color: Colors.black87),
-        title: const Text(
-          'Đăng ký mùa vụ mới',
-          style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 18),
-        ),
+        title: Obx(() => Text(
+          controller.isEditMode.value ? 'Cập nhật mùa vụ' : 'Đăng ký mùa vụ mới',
+          style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 18),
+        )),
       ),
       body: Stack(
         children: [
@@ -52,7 +51,6 @@ class CreateCropScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-
                 const Text('Giống lúa', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 const SizedBox(height: 8),
                 Obx(() {
@@ -126,10 +124,12 @@ class CreateCropScreen extends StatelessWidget {
                     Icon(Icons.info_outline, size: 16, color: Colors.orange[700]),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        'Hệ thống sẽ tự động lên lịch các công việc chăm sóc (bón phân, xịt thuốc) dựa trên ngày gieo sạ này.',
+                      child: Obx(() => Text(
+                        controller.isEditMode.value
+                            ? 'Nếu bạn đổi ngày gieo sạ hoặc giống lúa, lịch chăm sóc hiện tại có thể sẽ được tính toán lại.'
+                            : 'Hệ thống sẽ tự động lên lịch các công việc chăm sóc (bón phân, xịt thuốc) dựa trên ngày gieo sạ này.',
                         style: TextStyle(fontSize: 13, color: Colors.orange[800], fontStyle: FontStyle.italic),
-                      ),
+                      )),
                     ),
                   ],
                 ),
@@ -150,7 +150,6 @@ class CreateCropScreen extends StatelessWidget {
           }),
         ],
       ),
-
       bottomNavigationBar: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
@@ -159,18 +158,18 @@ class CreateCropScreen extends StatelessWidget {
             BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -5))
           ],
         ),
-        child: ElevatedButton(
-          onPressed: controller.submitCreateCrop,
+        child: Obx(() => ElevatedButton(
+          onPressed: controller.submitCrop,
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.green[700],
+            backgroundColor: controller.isEditMode.value ? Colors.blue[700] : Colors.green[700],
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          child: const Text(
-            'LƯU & TẠO LỊCH CHĂM SÓC',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+          child: Text(
+            controller.isEditMode.value ? 'CẬP NHẬT MÙA VỤ' : 'LƯU & TẠO LỊCH CHĂM SÓC',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
           ),
-        ),
+        )),
       ),
     );
   }

@@ -204,7 +204,6 @@ class FarmerHomeController extends GetxController with LocationMixin {
         url += '?search=$keyword';
       }
       final response = await dio.get(url);
-
       if (response.statusCode == 200) {
         fieldsList.assignAll(response.data);
       }

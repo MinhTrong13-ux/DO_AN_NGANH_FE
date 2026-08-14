@@ -3,14 +3,16 @@ import 'package:get/get.dart';
 import '../../features/auth/views/login_screen.dart';
 import '../../features/farmer/views/farmer_home_screen.dart';
 import '../../features/company/views/company_home_screen.dart';
+import '../../features/farmer/views/task_detail_screen.dart';
 import '../../features/store/views/store_home_screen.dart';
 import'../../features/auth/views/register_screen.dart';
 import '../../features/farmer/views/field_registration_screen.dart';
 import '../storage/local_storage.dart';
 import '../../features/farmer/views/crop_detail_screen.dart';
-import '../../../features/farmer/views/create_crop_screen.dart';
+import '../../../features/farmer/views/createAndUpdate_crop_screen.dart';
 import '../../shared/views/profile_screen.dart';
 import '../../../features/farmer/views/main_screen.dart';
+import '../../features/farmer/views/daily_tasks_screen.dart';
 class AppRoutes {
   static const main = '/main';
   static const login = '/login';
@@ -23,7 +25,8 @@ class AppRoutes {
   static const createCrop = '/create-crop';
   static const profile = '/profile';
   static const updateProfile = '/update-profile';
-
+  static const dailyTasks = '/daily-tasks';
+  static const taskDetail = '/task-detail';
 
   static final routes = [
     GetPage(name: main, page: () => MainScreen()),
@@ -37,6 +40,8 @@ class AppRoutes {
     GetPage(name: createCrop, page: () => CreateCropScreen()),
     GetPage(name: profile, page: () => ProfileScreen()),
     GetPage(name: updateProfile, page: () => UpdateProfileScreen()),
+    GetPage(name: dailyTasks, page: () => DailyTasksScreen()),
+    GetPage(name: taskDetail, page: () => TaskDetailScreen()),
   ];
 
   static String getInitialRoute() {
