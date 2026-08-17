@@ -92,7 +92,7 @@ class TaskDetailScreen extends StatelessWidget {
                 child: _buildDateBox(
                   icon: Icons.calendar_today,
                   iconColor: Colors.green,
-                  iconBgColor: Colors.green.withOpacity(0.15),
+                  iconBgColor: Colors.green.withValues(alpha: 0.15),
                   label: 'Ngày làm',
                   date: startDate,
                 ),

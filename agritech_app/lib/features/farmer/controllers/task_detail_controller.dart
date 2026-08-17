@@ -5,6 +5,8 @@ import 'package:dio/dio.dart';
 import 'package:intl/intl.dart'; // Yêu cầu package: intl
 import '../../../core/constants/api_constants.dart';
 import '../../../core/storage/local_storage.dart';
+import 'crop_detail_controller.dart';
+import 'daily_tasks_controller.dart';
 
 class TaskDetailController extends GetxController {
   var task = <String, dynamic>{}.obs;
@@ -47,16 +49,19 @@ class TaskDetailController extends GetxController {
 
       if (response.statusCode == 200) {
         task['status'] = 'COMPLETED';
-        task.refresh();
-
+        Get.back();
+        if (Get.isRegistered<DailyTasksController>()) {
+          Get.find<DailyTasksController>().fetchTasks();
+        }
         Get.snackbar(
           'Thành công',
-          'Đã ghi nhận hoàn thành công việc!',
+          'Đã hoàn thành công việc!',
           backgroundColor: Colors.green[600],
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
         );
       }
+
     } on DioException catch (e) {
       print('Lỗi completeTask: ${e.response?.data}');
       Get.snackbar(
@@ -64,7 +69,7 @@ class TaskDetailController extends GetxController {
         'Không thể cập nhật trạng thái công việc. Vui lòng thử lại!',
         backgroundColor: Colors.red[600],
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
       );
     } catch (e) {
       print('Lỗi hệ thống: $e');
@@ -111,9 +116,11 @@ class TaskDetailController extends GetxController {
           headers: {'Authorization': 'Bearer $accessToken'},
         ),
       );
-
       if (response.statusCode == 201) {
         Get.back();
+        if (Get.isRegistered<CropDetailController>()) {
+          Get.find<CropDetailController>().fetchCropSeasons();
+        }
         Get.snackbar(
           'Thành công',
           'Đã ghi nhận chi phí mới',
@@ -143,7 +150,7 @@ class TaskDetailController extends GetxController {
       'FERTILIZER': 'Phân bón',
       'PESTICIDE': 'Thuốc bảo vệ thực vật',
       'LABOR': 'Nhân công',
-      'SEED': 'Giống cây trồng',
+      'SEED': 'Giống',
       'OTHER': 'Chi phí khác',
     };
 
@@ -174,7 +181,7 @@ class TaskDetailController extends GetxController {
                 const Text('Danh mục chi phí', style: TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
-                  value: selectedCategory,
+                  initialValue: selectedCategory,
                   decoration: InputDecoration(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

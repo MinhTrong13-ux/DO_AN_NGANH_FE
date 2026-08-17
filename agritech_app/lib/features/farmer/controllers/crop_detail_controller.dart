@@ -243,4 +243,38 @@ class CropDetailController extends GetxController {
       Get.snackbar('Lỗi', 'Không thể xóa');
     }
   }
+  Future<void> harvestCrop({
+    required int cropId,
+    required String quantity,
+    required String price,
+    required String harvestDate,
+  }) async {
+    try {
+      isLoading.value = true;
+      _setupDioHeader();
+      double parsedQuantityInTons = double.tryParse(quantity) ?? 0;
+      double parsedPrice = double.tryParse(price) ?? 0;
+      double yieldKg = parsedQuantityInTons * 1000;
+      final response = await dio.post(
+        ApiConstants.addHarvest,
+        data: {
+          'crop_season': cropId,
+          'yield_kg': yieldKg,
+          'selling_price': parsedPrice,
+          'actual_harvest_date': harvestDate,
+        },
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        fetchCropSeasons();
+        Get.snackbar('Thành công', 'Đã ghi nhận thông tin thu hoạch', backgroundColor: Colors.green[600], colorText: Colors.white);
+      }
+    } on DioException catch (e) {
+      print('Lỗi gọi API Thu Hoạch: ${e.response?.data}');
+      Get.snackbar('Lỗi', 'Không thể lưu thông tin. Vui lòng kiểm tra lại!', backgroundColor: Colors.red[600], colorText: Colors.white);
+    } catch (e) {
+      print('Lỗi hệ thống: $e');
+    } finally {
+      isLoading.value = false;
+    }
+  }
 }

@@ -1,3 +1,4 @@
+import 'package:agritech_app/core/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/crop_detail_controller.dart';
@@ -460,6 +461,24 @@ class CropDetailScreen extends StatelessWidget {
                   minHeight: 6,
                   borderRadius: BorderRadius.circular(4),
                 ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _showHarvestDialog(crop),
+                    icon: const Icon(Icons.agriculture, color: Colors.white),
+                    label: const Text(
+                      'Thu hoạch mùa vụ này',
+                      style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.orange[700],
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      elevation: 0,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -498,77 +517,102 @@ class CropDetailScreen extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey[200]!),
       ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(cropName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                        const SizedBox(width: 8),
-                        ElevatedButton(
-                          onPressed: () => controller.deleteCrop(crop['id']),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-                          ),
-                          child: const Text('Xóa', style: TextStyle(color: Colors.red)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Giống: ${controller.getVarietyName(crop)} ($sowDate - $harvestDate)',
-                      style: TextStyle(fontSize: 14, color: Colors.black),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.grey[50],
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.grey[200]!),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () {
+            final harvestData = crop['harvest'];
+            if (harvestData != null && harvestData['id'] != null) {
+              final harvestId = harvestData['id'];
+              Get.toNamed(AppRoutes.harvestDetail, arguments: {'harvest_id': harvestId});
+            } else {
+              Get.snackbar(
+                'Thông báo',
+                'Mùa vụ này chưa có chi tiết thu hoạch.',
+                backgroundColor: Colors.orange[600],
+                colorText: Colors.white,
+              );
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
                   children: [
-                    const Text('Năng suất', style: TextStyle(fontSize: 12)),
-                    Text(yieldText, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green[700], fontSize: 14)),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(cropName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                              const SizedBox(width: 8),
+                              ElevatedButton(
+                                onPressed: () => controller.deleteCrop(crop['id']),
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                                  minimumSize: const Size(0, 32),
+                                  backgroundColor: Colors.red[50],
+                                  elevation: 0,
+                                ),
+                                child: Text('Xóa', style: TextStyle(color: Colors.red[700])),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Giống: ${controller.getVarietyName(crop)} ($sowDate - $harvestDate)',
+                            style: const TextStyle(fontSize: 14, color: Colors.black),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
+                const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(4)),
-                  child: const Row(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[50],
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey[200]!),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Icon(Icons.check, size: 14, color: Colors.black54),
-                      SizedBox(width: 4),
-                      Text('Đã thu hoạch', style: TextStyle(fontSize: 12, color: Colors.black87, fontWeight: FontWeight.w500)),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Năng suất', style: TextStyle(fontSize: 12)),
+                          Text(yieldText, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green[700], fontSize: 14)),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(4)),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.check, size: 14, color: Colors.black54),
+                            SizedBox(width: 4),
+                            Text('Đã thu hoạch', style: TextStyle(fontSize: 12, color: Colors.black87, fontWeight: FontWeight.w500)),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -581,6 +625,111 @@ class CropDetailScreen extends StatelessWidget {
         const SizedBox(height: 2),
         Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
       ],
+    );
+  }
+  void _showHarvestDialog(Map<String, dynamic> crop) {
+    final quantityController = TextEditingController();
+    final priceController = TextEditingController();
+    DateTime selectedDate = DateTime.now();
+
+    Get.dialog(
+      StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Text('Thông tin thu hoạch', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: () async {
+                      final pickedDate = await showDatePicker(
+                        context: context,
+                        initialDate: selectedDate,
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime(2100),
+                        builder: (context, child) {
+                          return Theme(
+                            data: Theme.of(context).copyWith(
+                              colorScheme: ColorScheme.light(primary: Colors.green[700]!),
+                            ),
+                            child: child!,
+                          );
+                        },
+                      );
+                      if (pickedDate != null) {
+                        setState(() => selectedDate = pickedDate);
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey[400]!),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Ngày: ${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                          Icon(Icons.calendar_today, color: Colors.green[700], size: 20),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: quantityController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: 'Khối lượng (Tấn)',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: priceController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Giá bán (đ/kg)',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Get.back(),
+                  child: const Text('Hủy', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    if (quantityController.text.isEmpty || priceController.text.isEmpty) {
+                      Get.snackbar('Lỗi', 'Vui lòng nhập đầy đủ thông tin');
+                      return;
+                    }
+                    String formattedDate = AppUtils.formatDate(selectedDate,pattern: 'yyyy-MM-dd');
+
+                    controller.harvestCrop(
+                      cropId: crop['id'],
+                      quantity: quantityController.text,
+                      price: priceController.text,
+                      harvestDate: formattedDate,
+                    );
+                    Get.back();
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green[700], shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+                  child: const Text('Xác nhận', style: TextStyle(color: Colors.white)),
+                ),
+              ],
+            );
+          }
+      ),
     );
   }
 }

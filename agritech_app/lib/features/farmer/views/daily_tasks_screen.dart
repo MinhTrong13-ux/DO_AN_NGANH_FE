@@ -159,8 +159,8 @@ class DailyTasksScreen extends StatelessWidget {
     final isCompleted = task['status'] == 'COMPLETED';
     final taskTitle = task['standard_process_title'] ?? 'Công việc không tên';
     return GestureDetector(
-      onTap: () {
-        Get.toNamed(AppRoutes.taskDetail, arguments: task);
+      onTap: (){
+       Get.toNamed(AppRoutes.taskDetail, arguments: task);
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),

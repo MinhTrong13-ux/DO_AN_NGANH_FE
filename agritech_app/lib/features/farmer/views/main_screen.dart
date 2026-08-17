@@ -1,3 +1,4 @@
+import 'package:agritech_app/features/farmer/views/store_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/main_controller.dart';
@@ -11,10 +12,9 @@ import '../../../shared/views/profile_screen.dart';
 class MainScreen extends StatelessWidget {
   final MainController controller = Get.put(MainController());
 
-  // Danh sách các màn hình tương ứng với các tab
   final List<Widget> _pages = [
     FarmerHomeScreen(),        // Index 0
-    //const SuppliesScreen(),    // Index 1
+    StoreScreen(),    // Index 1
     //const DailyTasksScreen(),  // Index 2
     ProfileScreen(),           // Index 3
   ];
@@ -24,7 +24,6 @@ class MainScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // 🌟 Dùng IndexedStack để giữ nguyên trạng thái (không bị load lại khi chuyển tab)
       body: Obx(() => IndexedStack(
         index: controller.currentBottomNavIndex.value,
         children: _pages,
