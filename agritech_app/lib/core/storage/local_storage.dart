@@ -1,5 +1,4 @@
 import 'package:shared_preferences/shared_preferences.dart';
-//Future trong Dart là một lớp đại diện cho các tác vụ bất đồng bộ (asynchronous), mang lại một giá trị hoặc lỗi sẽ xuất hiện ở tương lai. Nó có hai trạng thái chính là chưa hoàn thành (uncompleted) và đã hoàn thành (completed)
 class LocalStorage {
   static late SharedPreferences _prefs;
 

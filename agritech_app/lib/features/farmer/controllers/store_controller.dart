@@ -1,13 +1,12 @@
 import 'package:get/get.dart';
-import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import '../../../core/constants/api_constants.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/routes/app_routes.dart';
-import '../../../core/storage/local_storage.dart';
 import 'cart_controller.dart';
 
 class StoreController extends GetxController {
-  var cartItemCount = 0.obs;
+  int get cartItemCount => cartController.cartItems.length;
   var categories = <Map<String, dynamic>>[].obs;
   var products = <Map<String, dynamic>>[].obs;
   var isLoadingCategories = false.obs;
@@ -18,14 +17,12 @@ class StoreController extends GetxController {
   var selectedCategoryId = RxnInt();
   var searchQuery = ''.obs;
   var isPriceAscending = true.obs;
-  final Dio _dio = Dio();
-  final token = LocalStorage.getAccessToken();
+  final Dio _dio = ApiClient.instance;
   final CartController cartController = Get.put(CartController());
 
   @override
   void onInit() {
     super.onInit();
-    _setAuthHeader();
     debounce(
       searchQuery,
           (String query) => fetchProducts(isRefresh: true),
@@ -34,12 +31,6 @@ class StoreController extends GetxController {
 
     fetchCategories();
     fetchProducts(isRefresh: true);
-  }
-
-  void _setAuthHeader() {
-    if (token != null && token!.isNotEmpty) {
-      _dio.options.headers['Authorization'] = 'Bearer $token';
-    }
   }
 
   Future<void> fetchCategories() async {
@@ -71,25 +62,20 @@ class StoreController extends GetxController {
       } else {
         isFetchingMore.value = true;
       }
-
       Map<String, dynamic> queryParams = {'page': currentPage};
       if (selectedCategoryId.value != null) {
         queryParams['category'] = selectedCategoryId.value;
       }
-
       if (searchQuery.value.trim().isNotEmpty) {
         queryParams['search'] = searchQuery.value.trim();
       }
-
       final response = await _dio.get(
         ApiConstants.getProducts,
         queryParameters: queryParams,
       );
-
       if (response.statusCode == 200) {
         final data = response.data['results'] as List<dynamic>;
         final newItems = data.map((item) => item as Map<String, dynamic>).toList();
-
         if (isRefresh) {
           products.value = newItems;
         } else {
@@ -141,12 +127,20 @@ class StoreController extends GetxController {
 void goToCart() {
     Get.toNamed(AppRoutes.cart);
 }
-  void buyNow(String productName) {
-    Get.snackbar(
-      'Mua ngay',
-      'Chuyển đến trang thanh toán cho: $productName',
-      snackPosition: SnackPosition.TOP,
-    );
+void goToOrderHistory(){
+    Get.toNamed(AppRoutes.orderHistory);
+}
+  void buyNow(Map<String, dynamic> product) {
+    Get.toNamed(AppRoutes.checkout, arguments: [
+      {
+        'product_image': product['image'],
+        'product_id': product['id'],
+        'product_name': product['name'],
+        'price': product['price'],
+        'quantity': 1,
+        'store_id': product['store'] ?? product['store_id'],
+      }
+    ]);
   }
 
   String formatPrice(String priceString) {

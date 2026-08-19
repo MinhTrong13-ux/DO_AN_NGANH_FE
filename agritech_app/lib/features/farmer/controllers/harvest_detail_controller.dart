@@ -3,10 +3,11 @@ import 'package:get/get.dart';
 import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/api_constants.dart';
-import '../../../core/storage/local_storage.dart';
+import '../../../core/network/api_client.dart';
+
 
 class HarvestDetailController extends GetxController {
-  final Dio dio = Dio();
+  final Dio dio = ApiClient.instance;
   var isLoading = true.obs;
   var isSaving = false.obs;
   var harvestData = <String, dynamic>{}.obs;
@@ -24,20 +25,12 @@ class HarvestDetailController extends GetxController {
     fetchHarvestDetail();
   }
 
-  void _setupDioHeader() {
-    final token = LocalStorage.getAccessToken();
-    if (token != null && token.isNotEmpty) {
-      dio.options.headers['Authorization'] = 'Bearer $token';
-    }
-  }
-
   Future<void> fetchHarvestDetail() async {
     if (harvestId == null) {
       isLoading.value = false;
       Get.snackbar('Lỗi', 'Không tìm thấy ID phiếu thu hoạch!');
       return;
     }
-    _setupDioHeader();
     isLoading.value = true;
     try {
       final url = ApiConstants.getHarvestDetail(harvestId!);
@@ -89,8 +82,6 @@ class HarvestDetailController extends GetxController {
     if (harvestId == null) return;
     try {
       isLoading.value = true;
-      _setupDioHeader();
-
       final response = await dio.put(
         ApiConstants.updateHarvest(harvestId!),
         data: {
@@ -119,7 +110,6 @@ class HarvestDetailController extends GetxController {
 
     try {
       isExpensesLoading.value = true;
-      _setupDioHeader();
       final response = await dio.get('${ApiConstants.getExpenses}?crop_season=$seasonId');
       if (response.statusCode == 200) {
         expenses.value = List<Map<String, dynamic>>.from(response.data);
@@ -133,7 +123,6 @@ class HarvestDetailController extends GetxController {
 
   Future<void> createExpense(Map<String, dynamic> data) async {
     try {
-      _setupDioHeader();
       data['crop_season'] = harvestData['crop_season'];
 
       final response = await dio.post(ApiConstants.getExpenses, data: data);
@@ -150,7 +139,6 @@ class HarvestDetailController extends GetxController {
 
   Future<void> editExpense(int expenseId, Map<String, dynamic> data) async {
     try {
-      _setupDioHeader();
       data['crop_season'] = harvestData['crop_season'];
       final response = await dio.put(ApiConstants.updateExpense(expenseId), data: data);
       if (response.statusCode == 200) {
@@ -166,7 +154,6 @@ class HarvestDetailController extends GetxController {
 
   Future<void> removeExpense(int expenseId) async {
     try {
-      _setupDioHeader();
       final response = await dio.delete(ApiConstants.deleteExpense(expenseId));
       if (response.statusCode == 204 || response.statusCode == 200) {
         await fetchExpenses();

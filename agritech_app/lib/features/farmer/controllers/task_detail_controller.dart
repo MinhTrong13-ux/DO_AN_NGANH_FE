@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
-import 'package:intl/intl.dart'; // Yêu cầu package: intl
+import 'package:intl/intl.dart';
 import '../../../core/constants/api_constants.dart';
-import '../../../core/storage/local_storage.dart';
+import '../../../core/network/api_client.dart';
 import 'crop_detail_controller.dart';
 import 'daily_tasks_controller.dart';
 
@@ -13,8 +13,7 @@ class TaskDetailController extends GetxController {
   var isLoading = false.obs;
   var isCompleting = false.obs;
   var isAddingExpense = false.obs;
-  final accessToken = LocalStorage.getAccessToken();
-  final Dio dio = Dio();
+  final Dio dio = ApiClient.instance;
 
   @override
   void onInit() {
@@ -42,9 +41,6 @@ class TaskDetailController extends GetxController {
       final response = await dio.patch(
         updateUrl,
         data: {'status': 'COMPLETED'},
-        options: Options(
-          headers: {'Authorization': 'Bearer $accessToken'},
-        ),
       );
 
       if (response.statusCode == 200) {
@@ -112,9 +108,6 @@ class TaskDetailController extends GetxController {
       final response = await dio.post(
         ApiConstants.createExpense,
         data: bodyData,
-        options: Options(
-          headers: {'Authorization': 'Bearer $accessToken'},
-        ),
       );
       if (response.statusCode == 201) {
         Get.back();

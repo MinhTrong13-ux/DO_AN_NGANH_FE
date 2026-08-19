@@ -4,9 +4,12 @@ import '../controllers/cart_controller.dart';
 
 class CartScreen extends StatelessWidget {
   CartScreen({Key? key}) : super(key: key);
+
   final CartController controller = Get.put(CartController());
+
   final Color primaryGreen = const Color(0xFF1B5E20);
   final Color backgroundColor = const Color(0xFFF8F9FA);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -44,217 +47,205 @@ class CartScreen extends StatelessWidget {
           return _buildEmptyCart();
         }
 
+        final groupedList = controller.groupedByStore;
+
         return Column(
           children: [
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16.0),
-                children: [
-                  ...controller.cartItems.map((item) {
-                    return _buildCartItemCard(item);
-                  }).toList(),
-                  const SizedBox(height: 16),
-                  _buildOrderSummaryCard(),
-                ],
+              child: ListView.builder(
+                padding: const EdgeInsets.all(12.0),
+                itemCount: groupedList.length,
+                itemBuilder: (context, index) {
+                  return _buildStoreGroupCard(groupedList[index]);
+                },
               ),
             ),
-            _buildCheckoutBottomBar(),
+            _buildECommerceBottomBar(),
           ],
         );
       }),
     );
   }
 
+  Widget _buildStoreGroupCard(Map<String, dynamic> storeGroup) {
+    final int storeId = storeGroup['store_id'];
+    final String storeName = storeGroup['store_name'];
+    final List<Map<String, dynamic>> items = storeGroup['items'];
+
+    return Card(
+      color: Colors.white,
+      margin: const EdgeInsets.only(bottom: 16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Colors.grey.shade200, width: 1),
+      ),
+      elevation: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.green.shade50,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(12),
+                topRight: Radius.circular(12),
+              ),
+            ),
+            child: Row(
+              children: [
+                Checkbox(
+                  value: controller.isStoreFullySelected(storeId),
+                  activeColor: primaryGreen,
+                  onChanged: (bool? value) {
+                    controller.toggleStoreSelection(storeId, value);
+                  },
+                ),
+                Icon(Icons.storefront, color: primaryGreen, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    storeName,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, thickness: 1),
+          ...items.map((item) => _buildCartItemCard(item)).toList(),
+        ],
+      ),
+    );
+  }
   Widget _buildCartItemCard(Map<String, dynamic> item) {
     final int itemId = item['id'];
     final String name = item['product_name'] ?? 'Sản phẩm';
     final double price = double.tryParse(item['product_price']?.toString() ?? '0') ?? 0;
     final int quantity = int.tryParse(item['quantity']?.toString() ?? '1') ?? 1;
-    final double subtotal = price * quantity;
     final String? imageUrl = item['product_image'];
+
     return Dismissible(
       key: Key(itemId.toString()),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(
-          color: Colors.red.shade400,
-          borderRadius: BorderRadius.circular(12),
-        ),
+        color: Colors.red.shade400,
         child: const Icon(Icons.delete, color: Colors.white, size: 30),
       ),
       onDismissed: (direction) {
         controller.removeItem(itemId);
       },
-      child: Card(
-        color: Colors.white,
-        margin: const EdgeInsets.only(bottom: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        elevation: 0,
-        // shape: RoundedRectangleBorder(
-        //   borderRadius: BorderRadius.circular(12),
-        //   side: BorderSide(color: Colors.grey.shade200, width: 1),
-        // ),
-        child: Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  color: Colors.grey.shade100,
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: imageUrl != null && imageUrl.isNotEmpty
-                      ? Image.network(
-                    imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => _buildPlaceholderImage(),
-                  )
-                      : _buildPlaceholderImage(),
-                ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 4.0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Checkbox(
+              value: controller.selectedItemIds.contains(itemId),
+              activeColor: primaryGreen,
+              onChanged: (bool? value) {
+                controller.toggleSelection(itemId);
+              },
+            ),
+            Container(
+              width: 70,
+              height: 70,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                color: Colors.grey.shade100,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: imageUrl != null && imageUrl.isNotEmpty
+                    ? Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => _buildPlaceholderImage(),
+                )
+                    : _buildPlaceholderImage(),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      "${controller.formatPrice(price)}đ/đơn vị",
-                      style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "${controller.formatPrice(price)}đ",
+                    style: TextStyle(
+                        color: primaryGreen,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600
                     ),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: Colors.grey.shade300),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
+                        IconButton(
+                          icon: const Icon(Icons.remove, size: 16),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 32),
+                          onPressed: () {
+                            if (quantity > 1) {
+                              controller.updateQuantity(itemId, quantity - 1);
+                            } else {
+                              _showRemoveItemDialog(itemId);
+                            }
+                          },
+                        ),
                         Container(
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade50,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.grey.shade300),
-                          ),
-                          child: Row(
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.remove, size: 18),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(minWidth: 36),
-                                onPressed: () {
-                                  if (quantity > 1) {
-                                    controller.updateQuantity(itemId, quantity - 1);
-                                  } else {
-                                    _showRemoveItemDialog(itemId);
-                                  }
-                                },
-                              ),
-                              Text(
-                                "$quantity",
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.add, size: 18),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(minWidth: 36),
-                                onPressed: () {
-                                  controller.updateQuantity(itemId, quantity + 1);
-                                },
-                              ),
-                            ],
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(
+                            "$quantity",
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                         ),
-                        Text(
-                          "${controller.formatPrice(subtotal)}đ",
-                          style: TextStyle(
-                            color: primaryGreen,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
+                        IconButton(
+                          icon: const Icon(Icons.add, size: 16),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 32),
+                          onPressed: () {
+                            controller.updateQuantity(itemId, quantity + 1);
+                          },
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-  Widget _buildOrderSummaryCard() {
-    return Card(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200, width: 1),
-      ),
-      elevation: 0,
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              "Chi tiết đơn hàng",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const Divider(height: 24, thickness: 1),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text("Tạm tính", style: TextStyle(color: Colors.grey.shade700, fontSize: 16)),
-                Text("${controller.formatPrice(controller.totalAmount)}đ",
-                    style: const TextStyle(fontSize: 16)),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text("Phí vận chuyển", style: TextStyle(color: Colors.grey.shade700, fontSize: 16)),
-                Text("Miễn phí", style: TextStyle(color: primaryGreen, fontSize: 16)),
-              ],
-            ),
-            const Divider(height: 24, thickness: 1),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text("Tổng cộng", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                Text(
-                  "${controller.formatPrice(controller.totalAmount)}đ",
-                  style: TextStyle(color: primaryGreen, fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-              ],
             ),
           ],
         ),
       ),
     );
   }
-  Widget _buildCheckoutBottomBar() {
+  Widget _buildECommerceBottomBar() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
@@ -265,45 +256,65 @@ class CartScreen extends StatelessWidget {
           ),
         ],
       ),
-      child: SizedBox(
-        width: double.infinity,
-        height: 52,
-        child: Obx(() => ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: primaryGreen,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+      child: SafeArea(
+        child: Row(
+          children: [
+            Row(
+              children: [
+                Checkbox(
+                  value: controller.isAllSelected,
+                  activeColor: primaryGreen,
+                  onChanged: (bool? value) {
+                    controller.toggleSelectAll();
+                  },
+                ),
+                const Text("Tất cả", style: TextStyle(fontSize: 15)),
+              ],
             ),
-            elevation: 0,
-          ),
-          onPressed: controller.isCheckingOut.value
-              ? null
-              : () => controller.checkout(),
-          child: controller.isCheckingOut.value
-              ? const CircularProgressIndicator(color: Colors.white)
-              : const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                "Tiến hành thanh toán",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+            const Spacer(),
+
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Text("Tổng thanh toán", style: TextStyle(fontSize: 13, color: Colors.grey)),
+                Text(
+                  "${controller.formatPrice(controller.totalAmount)}đ",
+                  style: TextStyle(
+                    color: primaryGreen,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 12),
+            InkWell(
+              onTap: () => controller.goToCheckout(),
+              child: Container(
+                height: 56,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                alignment: Alignment.center,
+                color: controller.selectedItemIds.isEmpty ? Colors.grey : primaryGreen,
+                child: Text(
+                  "Mua hàng (${controller.totalItemsCount})",
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
                 ),
               ),
-              SizedBox(width: 8),
-              Icon(Icons.arrow_forward, color: Colors.white),
-            ],
-          ),
-        )),
+            ),
+          ],
+        ),
       ),
     );
   }
   Widget _buildPlaceholderImage() {
     return Container(
       color: Colors.grey.shade200,
-      child: Icon(Icons.image_outlined, color: Colors.grey.shade400, size: 40),
+      child: Icon(Icons.image_outlined, color: Colors.grey.shade400, size: 30),
     );
   }
 

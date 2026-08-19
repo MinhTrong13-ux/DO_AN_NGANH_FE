@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/storage/local_storage.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/routes/app_routes.dart';
@@ -33,7 +34,7 @@ class FarmerHomeController extends GetxController with LocationMixin {
     return '${lastName.value} ${firstName.value}'.trim();
   }
 
-  final Dio dio = Dio();
+  final Dio dio = ApiClient.instance;
 
   @override
   Dio get dioClient => dio;
@@ -41,7 +42,6 @@ class FarmerHomeController extends GetxController with LocationMixin {
   @override
   void onInit() {
     super.onInit();
-    _setupDioHeader();
     _initUserData();
 
     debounce(
@@ -51,15 +51,8 @@ class FarmerHomeController extends GetxController with LocationMixin {
     );
   }
 
-  void _setupDioHeader() {
-    final token = LocalStorage.getAccessToken();
-    if (token != null && token.isNotEmpty) {
-      dio.options.headers['Authorization'] = 'Bearer $token';
-    }
-  }
 
   Future<void> _initUserData() async {
-    _setupDioHeader();
     userId = LocalStorage.getUserId();
     if (userId != null) {
       await fetchUserProfile();
@@ -75,7 +68,6 @@ class FarmerHomeController extends GetxController with LocationMixin {
   Future<void> fetchUserProfile() async {
     if (userId == null) return;
     try {
-      _setupDioHeader();
       final response = await dio.get(ApiConstants.getFarmerProfile(userId!));
 
       if (response.statusCode == 200) {
@@ -198,7 +190,6 @@ class FarmerHomeController extends GetxController with LocationMixin {
   Future<void> fetchFields({String keyword = ''}) async {
     isLoadingData.value = true;
     try {
-      _setupDioHeader();
       String url = ApiConstants.getFields;
       if (keyword.isNotEmpty) {
         url += '?search=$keyword';
@@ -216,7 +207,6 @@ class FarmerHomeController extends GetxController with LocationMixin {
 
   Future<void> fetchCrops() async {
     try {
-      _setupDioHeader();
       final response = await dio.get(ApiConstants.getCrops);
 
       if (response.statusCode == 200) {
@@ -290,7 +280,6 @@ class FarmerHomeController extends GetxController with LocationMixin {
       onConfirm: () async {
         Get.back();
         try {
-          _setupDioHeader();
           final response = await dio.delete(ApiConstants.deleteField(id));
           if (response.statusCode == 200 || response.statusCode == 204) {
             fieldsList.removeWhere((item) => item['id'] == id);
@@ -303,5 +292,8 @@ class FarmerHomeController extends GetxController with LocationMixin {
         }
       },
     );
+  }
+  void goToDebtDetail(){
+    Get.toNamed(AppRoutes.debtDetail);
   }
 }

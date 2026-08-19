@@ -2,9 +2,12 @@ import 'package:agritech_app/shared/views/update_profile_screen.dart';
 import 'package:get/get.dart';
 import '../../features/auth/views/login_screen.dart';
 import '../../features/farmer/views/cart_screen.dart';
+import '../../features/farmer/views/checkout_screen.dart';
+import '../../features/farmer/views/debt_detail_screen.dart';
 import '../../features/farmer/views/farmer_home_screen.dart';
 import '../../features/company/views/company_home_screen.dart';
 import '../../features/farmer/views/harvest_detail_screen.dart';
+import '../../features/farmer/views/order_history_screen.dart';
 import '../../features/farmer/views/store_screen.dart';
 import '../../features/farmer/views/task_detail_screen.dart';
 import '../../features/store/views/store_home_screen.dart';
@@ -33,7 +36,9 @@ class AppRoutes {
   static const harvestDetail = '/harvest-detail';
   static const store = '/store';
   static const cart = '/cart';
-
+  static const checkout = '/checkout';
+  static const orderHistory = '/order-history';
+  static const debtDetail = '/debt-detail';
   static final routes = [
     GetPage(name: main, page: () => MainScreen()),
     GetPage(name: login, page: () => LoginScreen()),
@@ -51,6 +56,9 @@ class AppRoutes {
     GetPage(name: harvestDetail, page: () => HarvestDetailScreen()),
     GetPage(name: store, page: () => StoreScreen()),
     GetPage(name: cart, page: () => CartScreen()),
+    GetPage(name: checkout, page: () => CheckoutScreen()),
+    GetPage(name: orderHistory, page: () => OrderHistoryScreen()),
+    GetPage(name: debtDetail, page: () => DebtDetailScreen()),
   ];
 
   static String getInitialRoute() {

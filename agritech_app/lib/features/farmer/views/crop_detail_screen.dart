@@ -245,7 +245,6 @@ class CropDetailScreen extends StatelessWidget {
 
     final sowDateFormatted = AppUtils.formatDate(crop['sowing_days']);
     final harvestDateFormatted = AppUtils.formatDate(crop['expected_harvest']);
-
     final progress = controller.calculateProgress(crop['sowing_days'], crop['expected_harvest']);
     final currentCost = controller.getCurrentCost(crop);
 

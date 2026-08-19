@@ -1,5 +1,5 @@
 class ApiConstants {
-  static const String baseUrl = 'http://192.168.1.137:8000';
+  static const String baseUrl = 'http://192.168.1.209:8000';
 
   // Field
   static const String getFields = '$baseUrl/fields/';
@@ -64,15 +64,21 @@ static String getMyProducts = '$baseUrl/products/my-products/';
 
 //cart
 static const String getCart = '$baseUrl/carts/';
-//static String getCartDetail(int cartId) => '$baseUrl/carts/$cartId/';
 static String deleteCart(int cartId) => '$baseUrl/carts/$cartId/';
 static String updateCart(int cartId) => '$baseUrl/carts/$cartId/';
 static String deleteAllCart() => '$baseUrl/carts/';
 
 //Order
 static const String orders = '$baseUrl/orders/';
-static String getOrderDetail(int orderId) => '$baseUrl/orders/$orderId/';
 static String deleteOrder(int orderId) => '$baseUrl/orders/$orderId/';
-static String updateOrder(int orderId) => '$baseUrl/orders/$orderId/';
+static String getChecked = '$baseUrl/webhooks/banking/';
+static String getOderDetail(int orderId) => '$baseUrl/orders/$orderId/';
+static String cancelOrder(int orderId) => '$baseUrl/orders/$orderId/cancel/';
+static String returnOrder(int orderId) => '$baseUrl/orders/$orderId/return/';
 
+//Debt
+static const String debts = '$baseUrl/debts/';
+static String getDebtDetail(int debtId) => '$baseUrl/debts/$debtId/';
+static String getDebtTransactions(int debtId) => '$baseUrl/debts/$debtId/transactions/';
+static String getDebtSummary = '$baseUrl/debts/summary/';
 }

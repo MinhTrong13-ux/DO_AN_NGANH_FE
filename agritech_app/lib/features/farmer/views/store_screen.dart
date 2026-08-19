@@ -5,6 +5,7 @@ import '../controllers/store_controller.dart';
 class StoreScreen extends StatelessWidget {
   final controller = Get.put(StoreController());
   final ScrollController _scrollController = ScrollController();
+
   StoreScreen({super.key}) {
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
@@ -20,23 +21,21 @@ class StoreScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 1,
-        title: const Text('Vật tư nông nghiệp', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold,color: Colors.black)),
+        title: const Text(
+            'Vật tư nông nghiệp',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black)
+        ),
       ),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. PHẦN CỐ ĐỊNH (Không cuộn)
-            const SizedBox(height: 12), // Cách top một chút cho thoáng
+            const SizedBox(height: 12),
             _buildHeader(),
             const SizedBox(height: 16),
             _buildCategories(),
             const SizedBox(height: 16),
-
-            // Đường phân cách nhẹ giữa phần cố định và phần cuộn (Tùy chọn)
             Divider(height: 1, thickness: 1, color: Colors.grey.shade300),
-
-            // 2. PHẦN CUỘN ĐƯỢC (Danh sách sản phẩm)
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async {
@@ -46,17 +45,15 @@ class StoreScreen extends StatelessWidget {
                 color: Colors.green,
                 child: SingleChildScrollView(
                   controller: _scrollController,
-                  physics: const AlwaysScrollableScrollPhysics(), // Đảm bảo luôn kéo xuống để refresh được
+                  physics: const AlwaysScrollableScrollPhysics(),
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 16.0), // Padding cho nội dung cuộn
+                    padding: const EdgeInsets.only(top: 16.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildSectionTitle('Sản phẩm nổi bật'),
                         const SizedBox(height: 12),
                         _buildProductList(),
-
-                        // Xử lý hiển thị trạng thái Load More
                         Obx(() {
                           if (controller.isFetchingMore.value) {
                             return const Padding(
@@ -113,7 +110,17 @@ class StoreScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 12,),
+          const SizedBox(width: 12),
+          GestureDetector(
+            onTap: () => controller.goToOrderHistory(),
+            behavior: HitTestBehavior.opaque,
+            child: const Icon(
+              Icons.receipt_long_outlined,
+              size: 28,
+              color: Colors.green,
+            ),
+          ),
+          const SizedBox(width: 8),
           GestureDetector(
             onTap: () => controller.goToCart(),
             behavior: HitTestBehavior.opaque,
@@ -129,7 +136,9 @@ class StoreScreen extends StatelessWidget {
                   right: -4,
                   top: -4,
                   child: Obx(() {
-                    if (controller.cartItemCount.value == 0) {
+                    final int count = controller.cartItemCount;
+
+                    if (count == 0) {
                       return const SizedBox.shrink();
                     }
                     return Container(
@@ -144,9 +153,7 @@ class StoreScreen extends StatelessWidget {
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        controller.cartItemCount.value > 99
-                            ? '99+'
-                            : controller.cartItemCount.value.toString(),
+                        count > 99 ? '99+' : count.toString(),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 10,
@@ -166,17 +173,16 @@ class StoreScreen extends StatelessWidget {
 
   Widget _buildCategories() {
     return Obx(() {
+      final currentSelectedId = controller.selectedCategoryId.value;
       if (controller.isLoadingCategories.value) {
         return const SizedBox(
           height: 40,
           child: Center(child: CircularProgressIndicator(color: Colors.green)),
         );
       }
-
       if (controller.categories.isEmpty) {
         return const SizedBox.shrink();
       }
-
       return SizedBox(
         height: 40,
         child: ListView.builder(
@@ -186,9 +192,13 @@ class StoreScreen extends StatelessWidget {
           itemBuilder: (context, index) {
             final isAll = index == 0;
             final cat = isAll ? null : controller.categories[index - 1];
-            final catId = isAll ? null : cat?['id'];
+            int? catId;
+            if (!isAll && cat?['id'] != null) {
+              catId = int.tryParse(cat!['id'].toString());
+            }
             final catName = isAll ? 'Tất cả' : (cat?['name'] ?? '');
-            final isSelected = controller.selectedCategoryId.value == catId;
+            final isSelected = currentSelectedId == catId;
+
             return Padding(
               padding: const EdgeInsets.only(right: 12.0),
               child: InkWell(
@@ -323,7 +333,10 @@ class StoreScreen extends StatelessWidget {
                         const Text(' đ', style: TextStyle(fontSize: 14, color: Colors.black87)),
                       ],
                     ),
-                    Text('Số lượng: $stock', style: const TextStyle(fontSize: 16, color: Colors.black)),
+                    Text(
+                      stock > 0 ? 'Số lượng: $stock' : 'Hết hàng',
+                      style: TextStyle(fontSize: 14, color: stock > 0 ? Colors.black : Colors.red),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -333,7 +346,8 @@ class StoreScreen extends StatelessWidget {
                       flex: 1,
                       child: OutlinedButton.icon(
                         onPressed: stock > 0
-                            ? () {controller.addToCart(product['id'], quantity: 1);} : null,
+                            ? () { controller.addToCart(product['id'], quantity: 1); }
+                            : null,
                         icon: Icon(Icons.add_shopping_cart, size: 18, color: stock > 0 ? Colors.green[700] : Colors.grey),
                         label: Text('Thêm', style: TextStyle(color: stock > 0 ? Colors.green[700] : Colors.grey, fontWeight: FontWeight.bold)),
                         style: OutlinedButton.styleFrom(
@@ -347,7 +361,7 @@ class StoreScreen extends StatelessWidget {
                     Expanded(
                       flex: 1,
                       child: ElevatedButton.icon(
-                        onPressed: stock > 0 ? () => controller.buyNow(name) : null,
+                        onPressed: stock > 0 ? () => controller.buyNow(product) : null,
                         icon: const Icon(Icons.shopping_bag_outlined, size: 18, color: Colors.white),
                         label: const Text('Mua', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(

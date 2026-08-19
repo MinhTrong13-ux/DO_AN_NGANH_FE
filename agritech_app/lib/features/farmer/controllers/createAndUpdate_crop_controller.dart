@@ -2,22 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
 import '../../../core/constants/api_constants.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/storage/local_storage.dart';
 import '../../../core/utils.dart';
 
 class CreateCropController extends GetxController {
   var isLoading = false.obs;
   var isFetchingVarieties = false.obs;
-  final accessToken = LocalStorage.getAccessToken();
   var selectedDate = DateTime.now().obs;
   var selectedVarietyId = Rxn<int>();
-
   late Map<String, dynamic> fieldData;
   var riceVarieties = <Map<String, dynamic>>[].obs;
   var isEditMode = false.obs;
   int? cropIdToEdit;
 
-  final dio = Dio();
+  final dio = ApiClient.instance;
 
   @override
   void onInit() {
@@ -70,10 +69,7 @@ class CreateCropController extends GetxController {
     isFetchingVarieties.value = true;
     try {
       final response = await dio.get(
-        ApiConstants.getRiceVarieties,
-        options: Options(
-          headers: {'Authorization': 'Bearer $accessToken'},
-        ),
+        ApiConstants.getRiceVarieties
       );
       if (response.statusCode == 200) {
         riceVarieties.value = List<Map<String, dynamic>>.from(
@@ -123,14 +119,12 @@ class CreateCropController extends GetxController {
             'rice_variety': selectedVarietyId.value,
             'sowing_days': sowingDaysStr,
           },
-          options: Options(headers: {'Authorization': 'Bearer $accessToken'})
       );
 
       if (response.statusCode == 201) {
         final newCropId = response.data['id'];
         if (newCropId != null) {
           await dio.post(ApiConstants.generateTasks(newCropId),
-              options: Options(headers: {'Authorization': 'Bearer $accessToken'})
           );
         }
       }
@@ -161,14 +155,12 @@ class CreateCropController extends GetxController {
             'rice_variety': selectedVarietyId.value,
             'sowing_days': sowingDaysStr,
           },
-          options: Options(headers: {'Authorization': 'Bearer $accessToken'})
       );
 
       if (response.statusCode == 200) {
         final newCropId = response.data['id'];
         if (newCropId != null) {
           await dio.post(ApiConstants.generateTasks(newCropId),
-              options: Options(headers: {'Authorization': 'Bearer $accessToken'})
           );
         }
 

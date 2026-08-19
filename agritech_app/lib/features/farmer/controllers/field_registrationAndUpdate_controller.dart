@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide FormData, MultipartFile;
 import 'package:image_picker/image_picker.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/storage/local_storage.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../shared/controllers/location_mixin.dart';
@@ -24,7 +25,7 @@ class FieldRegistrationController extends GetxController with LocationMixin {
 
   var isLoading = false.obs;
   final ImagePicker _picker = ImagePicker();
-  final Dio dio = Dio();
+  final Dio dio = ApiClient.instance;
 
   @override
   Dio get dioClient => dio;
@@ -38,7 +39,6 @@ class FieldRegistrationController extends GetxController with LocationMixin {
   @override
   void onInit() {
     super.onInit();
-    _setupDioHeader();
     if (Get.arguments != null && Get.arguments['fieldId'] != null) {
       isUpdate.value = true;
       currentFieldId = Get.arguments['fieldId'];
@@ -49,17 +49,9 @@ class FieldRegistrationController extends GetxController with LocationMixin {
     }
   }
 
-  void _setupDioHeader() {
-    String? token = LocalStorage.getAccessToken();
-    if (token != null && token.isNotEmpty) {
-      dio.options.headers['Authorization'] = 'Bearer $token';
-    }
-  }
-
   Future<void> _loadExistingFieldData(int id) async {
     isFetchingData.value = true;
     try {
-      _setupDioHeader();
       final response = await dio.get(ApiConstants.getFieldDetail(id));
 
       if (response.statusCode == 200) {
@@ -68,7 +60,6 @@ class FieldRegistrationController extends GetxController with LocationMixin {
         areaController.text = data['area']?.toString() ?? '';
         selectedUnit.value = data['unit'];
         addressDetailController.text = data['address_detail'] ?? '';
-
         if (data['image'] != null && data['image'].toString().isNotEmpty) {
           String imgPath = data['image'].toString();
           existingImageUrl.value = imgPath.startsWith('http')
@@ -77,7 +68,6 @@ class FieldRegistrationController extends GetxController with LocationMixin {
         }
         int? pId = int.tryParse(data['province']?.toString() ?? '');
         int? cId = int.tryParse(data['commune']?.toString() ?? '');
-
         await fetchProvinces(
           initialProvinceId: pId,
           initialCommuneId: cId,
@@ -113,8 +103,6 @@ class FieldRegistrationController extends GetxController with LocationMixin {
 
     isLoading.value = true;
     try {
-      _setupDioHeader();
-
       Map<String, dynamic> requestData = {
         'field_name': fieldNameController.text.trim(),
         'area': double.tryParse(areaController.text.trim()) ?? 0,

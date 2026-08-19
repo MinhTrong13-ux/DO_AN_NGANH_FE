@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
 import '../../../core/constants/api_constants.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/storage/local_storage.dart';
 import '../../../core/utils.dart';
 
@@ -20,12 +21,11 @@ class DailyTasksController extends GetxController {
   Map<String, dynamic> currentCrop = {};
 
   int? cropSeasonId;
-  final Dio dio = Dio();
+  final Dio dio = ApiClient.instance;
 
   @override
   void onInit() {
     super.onInit();
-    _setupDioHeader();
     if (Get.arguments != null && Get.arguments['crop_id'] != null) {
       cropSeasonId = Get.arguments['crop_id'];
       currentCrop = Get.arguments['crop'] ?? {};
@@ -35,20 +35,12 @@ class DailyTasksController extends GetxController {
     debounce(searchQuery, (_) => fetchTasks(), time: const Duration(milliseconds: 500));
   }
 
-  void _setupDioHeader() {
-    final token = LocalStorage.getAccessToken();
-    if (token != null && token.isNotEmpty) {
-      dio.options.headers['Authorization'] = 'Bearer $token';
-    }
-  }
 
   Future<void> fetchTasks() async {
-    _setupDioHeader();
     isLoading.value = true;
     try {
       String url = ApiConstants.getDailyTasks;
       List<String> queryParams = [];
-
       if (cropSeasonId != null) {
         queryParams.add('crop_season_id=$cropSeasonId');
       }
@@ -63,7 +55,6 @@ class DailyTasksController extends GetxController {
       if (queryParams.isNotEmpty) {
         url += '?${queryParams.join('&')}';
       }
-
       final response = await dio.get(url);
       if (response.statusCode == 200) {
         allTasks.assignAll(List<Map<String, dynamic>>.from(response.data));
