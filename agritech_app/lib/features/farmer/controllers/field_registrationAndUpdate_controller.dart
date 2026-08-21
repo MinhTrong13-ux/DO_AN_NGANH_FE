@@ -4,20 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide FormData, MultipartFile;
 import 'package:image_picker/image_picker.dart';
 import '../../../core/network/api_client.dart';
-import '../../../core/storage/local_storage.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../shared/controllers/location_mixin.dart';
 
 class FieldRegistrationController extends GetxController with LocationMixin {
   final formKey = GlobalKey<FormState>();
-
   final fieldNameController = TextEditingController();
   final areaController = TextEditingController();
   final addressDetailController = TextEditingController();
-
   var selectedUnit = Rxn<String>();
   var selectedImage = Rxn<File>();
-
   var isUpdate = false.obs;
   var isFetchingData = false.obs;
   var existingImageUrl = ''.obs;

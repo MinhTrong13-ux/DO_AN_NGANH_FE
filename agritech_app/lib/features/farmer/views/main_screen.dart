@@ -8,15 +8,16 @@ import '../views/farmer_home_screen.dart';
 //import 'supplies_screen.dart';
 //import 'daily_tasks_screen.dart';
 import '../../../shared/views/profile_screen.dart';
+import 'event_screen.dart';
 
 class MainScreen extends StatelessWidget {
   final MainController controller = Get.put(MainController());
 
   final List<Widget> _pages = [
-    FarmerHomeScreen(),        // Index 0
-    StoreScreen(),    // Index 1
-    //const DailyTasksScreen(),  // Index 2
-    ProfileScreen(),           // Index 3
+    FarmerHomeScreen(),
+    StoreScreen(),
+    EventScreen(),
+    ProfileScreen(),
   ];
 
   MainScreen({super.key});
@@ -38,7 +39,7 @@ class MainScreen extends StatelessWidget {
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(icon: Icon(Icons.shopping_bag), label: 'Vật tư'),
-          BottomNavigationBarItem(icon: Icon(Icons.calendar_today), label: 'Công việc'),
+          BottomNavigationBarItem(icon: Icon(Icons.calendar_today), label: 'Sự kiện'),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Cá nhân'),
         ],
       )),
