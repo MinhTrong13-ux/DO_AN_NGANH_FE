@@ -3,7 +3,9 @@ import 'package:agritech_app/features/company/views/event_postAnhUpdate_screen.d
 import 'package:agritech_app/shared/views/update_profile_screen.dart';
 import 'package:get/get.dart';
 import '../../features/auth/views/login_screen.dart';
+import '../../features/company/views/manage_event_screen.dart';
 import '../../features/farmer/views/cart_screen.dart';
+import '../../features/farmer/views/chat_screen.dart';
 import '../../features/farmer/views/checkout_screen.dart';
 import '../../features/farmer/views/debt_detail_screen.dart';
 import '../../features/farmer/views/event_screen.dart';
@@ -46,10 +48,12 @@ class AppRoutes {
   static const orderHistory = '/order-history';
   static const debtDetail = '/debt-detail';
   static const event = '/event';
+  static const chat = '/chat';
   //Company
   static const companyMain = '/company-main';
   static const postEvent = '/post-event';
   static const eventDetail = '/event-detail';
+  static const manageEvent = '/manage-event';
 
   //store
   static const storeMain = '/store-main';
@@ -77,6 +81,7 @@ class AppRoutes {
     GetPage(name: orderHistory, page: () => OrderHistoryScreen()),
     GetPage(name: debtDetail, page: () => DebtDetailScreen()),
     GetPage(name: event, page: () => EventScreen()),
+    GetPage(name: chat, page: () => ChatScreen()),
     //Store
     GetPage(name: storeHome, page: () => const StoreHomeScreen()),
     GetPage(name: storeMain, page: () => const StoreHomeScreen()),
@@ -87,6 +92,8 @@ class AppRoutes {
     GetPage(name: companyHome, page: () => CompanyHomeScreen()),
     GetPage(name: postEvent, page: () => EventFormScreen()),
     GetPage(name: eventDetail, page: () => ParticipantListScreen()),
+    GetPage(name: manageEvent, page: () => ManageEventScreen()),
+
 ];
 
   static String getInitialRoute() {

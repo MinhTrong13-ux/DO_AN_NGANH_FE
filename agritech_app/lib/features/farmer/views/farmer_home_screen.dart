@@ -55,6 +55,13 @@ class FarmerHomeScreen extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(width: 8),
+            IconButton(
+              onPressed: () {
+                controller.goToChat();
+              },
+              icon: const Icon(Icons.chat, color: Colors.green),
+            )
           ],
         ),
       ),

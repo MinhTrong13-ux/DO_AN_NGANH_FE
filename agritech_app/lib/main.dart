@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
 import 'core/storage/local_storage.dart';
 import 'core/routes/app_routes.dart';
@@ -9,6 +10,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Get.put(AuthController(), permanent: true);
   await LocalStorage.init();
+  await dotenv.load(fileName: ".env");
   runApp(const AgritechApp());
 }
 

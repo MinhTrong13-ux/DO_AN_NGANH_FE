@@ -37,7 +37,7 @@ class MainScreen extends StatelessWidget {
         selectedItemColor: Colors.green[800],
         unselectedItemColor: Colors.grey,
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Ruộng'),
           BottomNavigationBarItem(icon: Icon(Icons.shopping_bag), label: 'Vật tư'),
           BottomNavigationBarItem(icon: Icon(Icons.calendar_today), label: 'Sự kiện'),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Cá nhân'),

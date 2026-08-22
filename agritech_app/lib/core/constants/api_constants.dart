@@ -1,5 +1,5 @@
 class ApiConstants {
-  static const String baseUrl = 'http://192.168.1.41:8000';
+  static const String baseUrl = 'http://192.168.1.23:8000';
 
   // Field
   static const String getFields = '$baseUrl/fields/';
@@ -90,4 +90,5 @@ static String updateEvent(int eventId) => '$baseUrl/events/$eventId/';
 static String joinEvent(int eventId) => '$baseUrl/events/$eventId/join/';
 static String myEvents = '$baseUrl/events/my-events/';
 static String exportList(int eventId)=> '$baseUrl/events/$eventId/export-excel/';
+static String getEventDashboard = '$baseUrl/events/dashboard/';
 }

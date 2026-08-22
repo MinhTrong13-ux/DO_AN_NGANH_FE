@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/local_storage.dart';
@@ -132,7 +133,7 @@ class FarmerHomeController extends GetxController with LocationMixin {
   Future<void> fetchWeatherData(String cityName) async {
     isLoadingWeather.value = true;
     try {
-      const apiKey = 'ab1c86ddef787383378cf9991c893fa2';
+      final apiKey =dotenv.env['WEATHER_API_KEY']??'';
 
       String rawName = cityName
           .replaceAll(RegExp(r'^(Tỉnh|Thành phố|TP\.)\s*', caseSensitive: false), '')
@@ -295,5 +296,8 @@ class FarmerHomeController extends GetxController with LocationMixin {
   }
   void goToDebtDetail(){
     Get.toNamed(AppRoutes.debtDetail);
+  }
+  void goToChat(){
+    Get.toNamed(AppRoutes.chat);
   }
 }

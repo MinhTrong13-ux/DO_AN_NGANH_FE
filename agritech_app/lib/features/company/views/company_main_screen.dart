@@ -4,6 +4,7 @@ import '../controllers/company_main_controller.dart';
 import '../../../shared/views/profile_screen.dart';
 import 'company_home_screen.dart';
 import 'event_postAnhUpdate_screen.dart';
+import 'manage_event_screen.dart';
 
 class CompanyMainScreen extends StatelessWidget {
   final MainController controller = Get.put(MainController());
@@ -11,7 +12,7 @@ class CompanyMainScreen extends StatelessWidget {
   final List<Widget> _pages = [
     CompanyHomeScreen(),
     EventFormScreen(),
-    // ManageScreen(),
+    ManageEventScreen(),
     ProfileScreen(),
 
   ];
