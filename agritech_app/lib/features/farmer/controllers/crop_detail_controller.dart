@@ -43,7 +43,7 @@ class CropDetailController extends GetxController {
     isAddingExpense.value = true;
     try{
       final response = await dio.post(
-        ApiConstants.createExpense,
+        ApiConstants.getExpenses,
         data: {
           'crop_season': crop['id'],
           'category': categoryCode,

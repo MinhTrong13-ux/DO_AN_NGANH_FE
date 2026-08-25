@@ -9,6 +9,9 @@ class OrderHistoryController extends GetxController {
   var isLoading = false.obs;
   var orders = <Map<String, dynamic>>[].obs;
   var selectedTabIndex = 0.obs;
+  var currentPage = 1.obs;
+  var hasNext = false.obs;
+  var hasPrevious = false.obs;
 
   final List<Map<String, String>> tabStatusMapping = [
     {'tab': 'Tất cả', 'status': ''},
@@ -20,32 +23,51 @@ class OrderHistoryController extends GetxController {
     {'tab': 'Đã hủy', 'status': 'cancelled'},
     {'tab': 'Đã trả', 'status': 'returned'},
   ];
+
   @override
   void onInit() {
     super.onInit();
     fetchOrders();
   }
 
-  Future<void> fetchOrders() async {
+  Future<void> fetchOrders({int page = 1}) async {
     try {
       isLoading.value = true;
-      final response = await _dio.get(ApiConstants.orders);
+      currentPage.value = page;
+
+      String statusFilter = tabStatusMapping[selectedTabIndex.value]['status']!;
+      Map<String, dynamic> queryParams = {'page': page};
+      if (statusFilter.isNotEmpty) queryParams['status'] = statusFilter;
+
+      final response = await _dio.get(ApiConstants.orders, queryParameters: queryParams);
+
       if (response.statusCode == 200) {
-        final data = response.data as List<dynamic>;
-        orders.value = data.map((e) => e as Map<String, dynamic>).toList();
+        final data = response.data;
+        if (data is Map<String, dynamic> && data.containsKey('results')) {
+          orders.value = List<Map<String, dynamic>>.from(data['results']);
+          hasNext.value = data['next'] != null;
+          hasPrevious.value = data['previous'] != null;
+        } else if (data is List) {
+          orders.value = List<Map<String, dynamic>>.from(data);
+          hasNext.value = hasPrevious.value = false;
+        }
       }
     } on DioException catch (e) {
-      Get.snackbar('Lỗi', 'Không thể tải danh sách đơn hàng');
+      Get.snackbar('Lỗi', 'Không thể tải danh sách đơn hàng', backgroundColor: Colors.red.shade50);
     } finally {
       isLoading.value = false;
     }
   }
 
-  List<Map<String, dynamic>> get filteredOrders {
-    String currentFilter = tabStatusMapping[selectedTabIndex.value]['status']!;
-    if (currentFilter.isEmpty) return orders;
-    return orders.where((order) => order['status'] == currentFilter).toList();
+  void changeTab(int index) {
+    if (selectedTabIndex.value == index) return;
+    selectedTabIndex.value = index;
+    fetchOrders(page: 1);
   }
+  void goToPage(int page) {
+    if (page > 0) fetchOrders(page: page);
+  }
+
   String getStatusText(String status) {
     switch (status) {
       case 'pending': return 'Đang tiếp nhận đơn';
@@ -58,46 +80,23 @@ class OrderHistoryController extends GetxController {
       default: return 'Không xác định';
     }
   }
-  Future<void> cancelOrder(int orderId) async {
+
+  Future<void> handleOrderAction(int orderId, String actionPath, String successMsg) async {
     try {
       Get.dialog(const Center(child: CircularProgressIndicator()), barrierDismissible: false);
-      final response = await _dio.post(ApiConstants.cancelOrder(orderId));
+      final response = await _dio.post(actionPath);
       Get.back();
+
       if (response.statusCode == 200) {
-        Get.snackbar(
-          'Thành công',
-          'Đã hủy đơn hàng thành công',
-          backgroundColor: Colors.green.shade50,
-          colorText: Colors.green.shade800,
-        );
-        fetchOrders();
+        Get.snackbar('Thành công', successMsg, backgroundColor: Colors.green.shade50, colorText: Colors.green.shade800);
+        fetchOrders(page: currentPage.value);
       }
     } on DioException catch (e) {
       Get.back();
-      String errorMsg = e.response?.data['error'] ?? 'Không thể hủy đơn hàng';
+      String errorMsg = e.response?.data['error'] ?? 'Thao tác thất bại';
       Get.snackbar('Lỗi', errorMsg, backgroundColor: Colors.red.shade50, colorText: Colors.red);
     }
   }
-  Future<void> returnOrder(int orderId) async {
-    try {
-      Get.dialog(const Center(child: CircularProgressIndicator()), barrierDismissible: false);
-
-      final response = await _dio.post(ApiConstants.returnOrder(orderId));
-
-      Get.back();
-      if (response.statusCode == 200) {
-        Get.snackbar(
-          'Thành công',
-          'Đã hoàn trả hàng thành công',
-          backgroundColor: Colors.green.shade50,
-          colorText: Colors.green.shade800,
-        );
-        fetchOrders();
-      }
-    } on DioException catch (e) {
-      Get.back();
-      String errorMsg = e.response?.data['error'] ?? 'Không thể hoàn hàng';
-      Get.snackbar('Lỗi', errorMsg, backgroundColor: Colors.red.shade50, colorText: Colors.red);
-    }
-  }
+  void cancelOrder(int orderId) => handleOrderAction(orderId, ApiConstants.cancelOrder(orderId), 'Đã hủy đơn hàng thành công');
+  void returnOrder(int orderId) => handleOrderAction(orderId, ApiConstants.returnOrder(orderId), 'Đã hoàn trả hàng thành công');
 }

@@ -125,7 +125,6 @@ class EventFormController extends GetxController with LocationMixin {
     try {
       if (isUpdate.value) {
         final response = await _dio.put(ApiConstants.updateEvent(eventId!), data: formData);
-
         if (response.statusCode == 200 || response.statusCode == 204) {
           Get.back(result: true);
           Get.snackbar('Thành công', 'Cập nhật sự kiện thành công!', backgroundColor: Colors.green[600], colorText: Colors.white);

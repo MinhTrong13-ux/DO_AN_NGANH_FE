@@ -10,14 +10,11 @@ class RegisterController extends GetxController with LocationMixin, BankMixin {
   var currentStep = 1.obs;
   var selectedRole = 'farmer'.obs;
   var isLoading = false.obs;
-
   final phoneController = TextEditingController();
   final passwordController = TextEditingController();
-
   final firstNameController = TextEditingController();
   final lastNameController = TextEditingController();
   final addressDetailController = TextEditingController();
-
   final taxCodeController = TextEditingController();
   final descriptionController = TextEditingController();
   final bankAccountNoController = TextEditingController();

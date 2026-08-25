@@ -94,8 +94,11 @@ class AuthController extends GetxController {
         final detailResponse = await _dio.get(roleProfileUrl);
 
         if (detailResponse.statusCode == 200) {
+          final detailData = detailResponse.data;
+
+          final bool isVerified = detailData['is_verified'] ?? false;
           await LocalStorage.saveAuthData(accessToken, refreshToken, role, id);
-          _navigateByRole(role);
+          _navigateByRole(role, isVerified);
         }
       }
     } on DioException catch (e) {
@@ -126,14 +129,25 @@ class AuthController extends GetxController {
     }
   }
 
-  void _navigateByRole(String role) {
+  void _navigateByRole(String role, bool isVerified) {
     final String formattedRole = role.toLowerCase();
+    if ((formattedRole == 'company' || formattedRole == 'store') && !isVerified) {
+      Get.offAllNamed(AppRoutes.profile);
+      Get.snackbar(
+        'Tài khoản chưa xác thực',
+        'Vui lòng cập nhật đầy đủ thông tin để được duyệt tài khoản!',
+        backgroundColor: Colors.orange[800],
+        colorText: Colors.white,
+        duration: const Duration(seconds: 4),
+      );
+      return;
+    }
     if (formattedRole == 'farmer') {
       Get.offAllNamed(AppRoutes.main);
     } else if (formattedRole == 'company') {
-      Get.offAllNamed(AppRoutes.updateProfile);
+      Get.offAllNamed(AppRoutes.companyMain);
     } else if (formattedRole == 'store') {
-      Get.offAllNamed(AppRoutes.profile);
+      Get.offAllNamed(AppRoutes.storeMain);
     }
   }
 

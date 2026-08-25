@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../controllers/event_potstAndUpdate_controller.dart';
+import '../controllers/event_postAndUpdate_controller.dart';
 import '../../../shared/views/custom_dropdown_field.dart';
 
 class EventFormScreen extends StatelessWidget {

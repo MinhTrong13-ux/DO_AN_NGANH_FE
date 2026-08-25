@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../controllers/profile_controller.dart';
 import '../controllers/update_profile_controller.dart';
 import 'package:get/get.dart';
 
 class UpdateProfileScreen extends StatelessWidget {
-  final UpdateProfileController controller = Get.put(UpdateProfileController());
+  late final UpdateProfileController controller;
 
-  UpdateProfileScreen({super.key});
+  UpdateProfileScreen({super.key}) {
+    if (!Get.isRegistered<ProfileController>()) {
+      Get.put(ProfileController());
+    }
+    controller = Get.put(UpdateProfileController());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,25 +76,19 @@ class UpdateProfileScreen extends StatelessWidget {
                 ],
               ),
               child: Obx(() {
-                // KIỂM TRA AN TOÀN URL TRƯỚC KHI HIỂN THỊ
                 final selectedImage = controller.selectedImage.value;
                 final avatarUrl = controller.profileController.userAvatarUrl.value;
-
                 ImageProvider? imageProvider;
-
                 if (selectedImage != null) {
-                  // 1. Nếu có ảnh vừa chọn từ máy (thư viện/camera)
                   imageProvider = FileImage(selectedImage);
                 } else if (avatarUrl.isNotEmpty && avatarUrl.startsWith('http')) {
-                  // 2. Nếu có ảnh từ API và URL hợp lệ
                   imageProvider = NetworkImage(avatarUrl);
                 }
 
                 return CircleAvatar(
                   radius: 50,
-                  backgroundColor: Colors.grey[200], // Màu nền dự phòng
+                  backgroundColor: Colors.grey[200],
                   backgroundImage: imageProvider,
-                  // 3. Nếu cả 2 đều không có, hiển thị Icon mặc định
                   child: imageProvider == null
                       ? const Icon(Icons.person, size: 50, color: Colors.grey)
                       : null,

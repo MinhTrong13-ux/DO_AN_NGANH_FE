@@ -4,8 +4,8 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/routes/app_routes.dart';
-import '../views/event_postAnhUpdate_screen.dart';
-import 'event_potstAndUpdate_controller.dart';
+import '../views/event_postAndUpdate_screen.dart';
+import 'event_postAndUpdate_controller.dart';
 
 class CompanyHomeController extends GetxController {
   final Dio _dio = ApiClient.instance;
@@ -64,7 +64,7 @@ class CompanyHomeController extends GetxController {
     }
   }
   void goToParticipantList(Map<String, dynamic> event) async {
-    var result = await Get.toNamed(AppRoutes.eventDetail, arguments: {'event': event});
+    await Get.toNamed(AppRoutes.eventDetail, arguments: {'event': event});
   }
   String formatEventTime(String? startIso, String? endIso) {
     if (startIso == null) return '';

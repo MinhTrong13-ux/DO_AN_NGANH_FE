@@ -1,5 +1,6 @@
 import 'package:agritech_app/features/company/views/company_main_screen.dart';
-import 'package:agritech_app/features/company/views/event_postAnhUpdate_screen.dart';
+import 'package:agritech_app/features/company/views/event_postAndUpdate_screen.dart';
+import 'package:agritech_app/features/store/views/store_main_screen.dart';
 import 'package:agritech_app/shared/views/update_profile_screen.dart';
 import 'package:get/get.dart';
 import '../../features/auth/views/login_screen.dart';
@@ -15,6 +16,8 @@ import '../../features/farmer/views/harvest_detail_screen.dart';
 import '../../features/farmer/views/order_history_screen.dart';
 import '../../features/farmer/views/store_screen.dart';
 import '../../features/farmer/views/task_detail_screen.dart';
+import '../../features/store/views/list_order_screen.dart';
+import '../../features/store/views/products_postAndUpdate_screen.dart';
 import '../../features/store/views/store_home_screen.dart';
 import'../../features/auth/views/register_screen.dart';
 import '../../features/farmer/views/field_registration_screen.dart';
@@ -24,7 +27,6 @@ import '../../../features/farmer/views/createAndUpdate_crop_screen.dart';
 import '../../shared/views/profile_screen.dart';
 import '../../../features/farmer/views/main_screen.dart';
 import '../../features/farmer/views/daily_tasks_screen.dart';
-import '../../features/company/views/company_main_screen.dart';
 import '../../features/company/views/participant_list_screen.dart';
 class AppRoutes {
   //Share
@@ -58,7 +60,8 @@ class AppRoutes {
   //store
   static const storeMain = '/store-main';
   static const storeHome = '/store-home';
-
+  static const postProduct = '/post-product';
+  static const listOrderScreen = '/list-order';
 
   static final routes = [
     //Share
@@ -82,9 +85,12 @@ class AppRoutes {
     GetPage(name: debtDetail, page: () => DebtDetailScreen()),
     GetPage(name: event, page: () => EventScreen()),
     GetPage(name: chat, page: () => ChatScreen()),
+
     //Store
-    GetPage(name: storeHome, page: () => const StoreHomeScreen()),
-    GetPage(name: storeMain, page: () => const StoreHomeScreen()),
+    GetPage(name: storeMain, page: () => StoreMainScreen()),
+    GetPage(name: storeHome, page: () =>ProductScreen()),
+    GetPage(name: postProduct, page: () => ProductFormScreen()),
+    GetPage(name: listOrderScreen, page: () => OrderScreen()),
 
 
     //Company
@@ -103,7 +109,7 @@ class AppRoutes {
     if (token != null && role != null) {
       if (role == 'farmer') return main;
       if (role == 'company') return companyMain;
-      if (role == 'store') return storeHome;
+      if (role == 'store') return storeMain;
     }
     return login;
   }

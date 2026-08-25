@@ -41,7 +41,6 @@ class UpdateProfileController extends GetxController with LocationMixin, BankMix
     phoneController = TextEditingController(text: profileController.phoneNo.value);
     addressController = TextEditingController(text: profileController.addressDetail.value);
     emailController = TextEditingController(text: profileController.email.value);
-
     taxCodeController = TextEditingController(text: profileController.taxCode.value);
     descriptionController = TextEditingController(text: profileController.description.value);
     bankAccountNoController = TextEditingController(text: profileController.bankAccountNo.value);

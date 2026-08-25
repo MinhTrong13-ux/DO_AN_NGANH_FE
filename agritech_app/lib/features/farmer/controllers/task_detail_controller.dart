@@ -106,7 +106,7 @@ class TaskDetailController extends GetxController {
       }
 
       final response = await dio.post(
-        ApiConstants.createExpense,
+        ApiConstants.getExpenses,
         data: bodyData,
       );
       if (response.statusCode == 201) {

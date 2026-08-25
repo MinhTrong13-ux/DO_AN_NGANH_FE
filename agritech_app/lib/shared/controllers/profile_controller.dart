@@ -1,3 +1,4 @@
+import 'package:agritech_app/core/network/api_client.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
 import '../../core/storage/local_storage.dart';
@@ -31,7 +32,7 @@ class ProfileController extends GetxController {
     return '${lastName.value} ${firstName.value}'.trim();
   }
 
-  final Dio dio = Dio();
+  final Dio dio = ApiClient.instance;
 
   @override
   void onInit() {
@@ -39,15 +40,8 @@ class ProfileController extends GetxController {
     _initUserData();
   }
 
-  void _setupDioHeader() {
-    final token = LocalStorage.getAccessToken();
-    if (token != null && token.isNotEmpty) {
-      dio.options.headers['Authorization'] = 'Bearer $token';
-    }
-  }
 
   Future<void> _initUserData() async {
-    _setupDioHeader();
     currentRole.value = (LocalStorage.getRole() ?? 'farmer').toLowerCase();
     userId = LocalStorage.getUserId();
 
@@ -73,8 +67,6 @@ class ProfileController extends GetxController {
 
     isLoadingProfile.value = true;
     try {
-      _setupDioHeader();
-
       final String apiUrl = _getProfileApiUrl(userId!);
       final response = await dio.get(apiUrl);
 
@@ -112,7 +104,6 @@ class ProfileController extends GetxController {
 
   Future<void> changePassword(String oldPassword, String newPassword) async {
     isChangingPassword.value = true;
-    _setupDioHeader();
     try {
       final response = await dio.post(
         ApiConstants.changePassword,
