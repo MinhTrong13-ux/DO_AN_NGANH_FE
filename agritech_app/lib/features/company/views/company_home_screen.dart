@@ -5,6 +5,7 @@ import '../../../shared/views/custom_event_card.dart';
 
 class CompanyHomeScreen extends StatelessWidget {
   CompanyHomeScreen({super.key});
+
   final CompanyHomeController controller = Get.put(CompanyHomeController());
   final Color primaryGreen = const Color(0xFF1B5E20);
 
@@ -22,9 +23,10 @@ class CompanyHomeScreen extends StatelessWidget {
         centerTitle: true,
       ),
       body: Obx(() {
-        if (controller.isLoading.value) {
-          return const Center(child: CircularProgressIndicator());
+        if (controller.isLoading.value && controller.myEvents.isEmpty) {
+          return Center(child: CircularProgressIndicator(color: primaryGreen));
         }
+
         if (controller.myEvents.isEmpty) {
           return Center(
             child: Text(
@@ -33,12 +35,41 @@ class CompanyHomeScreen extends StatelessWidget {
             ),
           );
         }
+
         return RefreshIndicator(
-          onRefresh: controller.fetchMyEvents,
+          color: primaryGreen,
+          onRefresh: () => controller.fetchMyEvents(isRefresh: true),
           child: ListView.builder(
+            controller: controller.scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16.0),
-            itemCount: controller.myEvents.length,
+            itemCount: controller.myEvents.length + 1,
             itemBuilder: (context, index) {
+              if (index == controller.myEvents.length) {
+                return Obx(() {
+                  if (controller.isFetchingMore.value) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24.0),
+                      child: Center(
+                        child: CircularProgressIndicator(color: primaryGreen),
+                      ),
+                    );
+                  }
+                  if (!controller.hasNextPage.value && controller.myEvents.isNotEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20.0),
+                      child: Center(
+                        child: Text(
+                          'Đã tải hết sự kiện',
+                          style: TextStyle(color: Colors.grey, fontSize: 12),
+                        ),
+                      ),
+                    );
+                  }
+                  return const SizedBox(height: 20);
+                });
+              }
+
               final event = controller.myEvents[index];
               return CustomEventCard(
                 event: event,
@@ -49,7 +80,6 @@ class CompanyHomeScreen extends StatelessWidget {
                     TextButton.icon(
                       onPressed: () {
                         controller.goToParticipantList(event);
-                        print("Xem danh sách cho sự kiện ID: ${event['id']}");
                       },
                       icon: Icon(Icons.people_alt, color: Colors.blue[700], size: 18),
                       label: Text('Người đăng ký', style: TextStyle(color: Colors.blue[700])),
@@ -67,10 +97,7 @@ class CompanyHomeScreen extends StatelessWidget {
                       label: const Text('Sửa', style: TextStyle(color: Colors.white)),
                     ),
                     ElevatedButton.icon(
-                      onPressed: () {
-                        controller.goToDeleteEvent(event['id']);
-                        print("Xóa sự kiện ID: ${event['id']}");
-                      },
+                      onPressed: () => _showDeleteDialog(event['id']),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.red,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -86,6 +113,23 @@ class CompanyHomeScreen extends StatelessWidget {
           ),
         );
       }),
+    );
+  }
+
+  void _showDeleteDialog(int eventId) {
+    Get.defaultDialog(
+      title: "Xóa sự kiện",
+      titleStyle: const TextStyle(fontWeight: FontWeight.bold),
+      middleText: "Bạn có chắc chắn muốn xóa sự kiện này không? Hành động này không thể hoàn tác.",
+      textConfirm: "Xóa",
+      textCancel: "Hủy",
+      confirmTextColor: Colors.white,
+      buttonColor: Colors.red,
+      cancelTextColor: Colors.black87,
+      onConfirm: () {
+        Get.back();
+        controller.goToDeleteEvent(eventId);
+      },
     );
   }
 }

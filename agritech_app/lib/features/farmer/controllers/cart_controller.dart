@@ -1,28 +1,106 @@
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
+import 'package:intl/intl.dart';
 import 'package:agritech_app/core/routes/app_routes.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/network/api_client.dart';
 
 class CartController extends GetxController {
   var cartItems = <Map<String, dynamic>>[].obs;
+  var groupedCartItems = <Map<String, dynamic>>[].obs;
   var isLoading = false.obs;
+  var isFetchingMore = false.obs;
+  var hasNextPage = true.obs;
+  int currentPage = 1;
   var selectedItemIds = <int>[].obs;
   final Dio _dio = ApiClient.instance;
+  final ScrollController scrollController = ScrollController();
+
   bool get isAllSelected {
     return cartItems.isNotEmpty && selectedItemIds.length == cartItems.length;
   }
+
   @override
   void onInit() {
     super.onInit();
-    fetchCart();
+    ever(cartItems, (_) {
+      _calculateGroupedItems();
+    });
+
+    fetchCart(isRefresh: true);
+    scrollController.addListener(_onScroll);
   }
-  List<Map<String, dynamic>> get groupedByStore {
+
+  @override
+  void onClose() {
+    scrollController.dispose();
+    super.onClose();
+  }
+
+  void _onScroll() {
+    if (scrollController.position.pixels >= scrollController.position.maxScrollExtent - 200) {
+      if (hasNextPage.value && !isFetchingMore.value && !isLoading.value) {
+        fetchCart(isRefresh: false);
+      }
+    }
+  }
+  Future<void> fetchCart({bool isRefresh = false}) async {
+    if (isRefresh) {
+      currentPage = 1;
+      hasNextPage.value = true;
+    }
+
+    if (!hasNextPage.value || isFetchingMore.value) return;
+
+    try {
+      if (isRefresh) {
+        isLoading.value = true;
+      } else {
+        isFetchingMore.value = true;
+      }
+
+      Map<String, dynamic> queryParams = {'page': currentPage};
+      final response = await _dio.get(ApiConstants.getCart, queryParameters: queryParams);
+
+      if (response.statusCode == 200) {
+        List<dynamic> rawData = (response.data is Map && response.data.containsKey('results'))
+            ? response.data['results']
+            : response.data;
+
+        final newItems = rawData.map((item) => item as Map<String, dynamic>).toList();
+
+        if (isRefresh) {
+          cartItems.assignAll(newItems);
+        } else {
+          final existingIds = cartItems.map((e) => e['id']).toSet();
+          final itemsToAdd = newItems.where((item) => !existingIds.contains(item['id'])).toList();
+          cartItems.addAll(itemsToAdd);
+        }
+        if (response.data is Map && response.data['next'] != null) {
+          currentPage++;
+          hasNextPage.value = true;
+        } else {
+          hasNextPage.value = false;
+        }
+        selectedItemIds.removeWhere((id) => !cartItems.any((item) => item['id'] == id));
+      }
+    } catch (e) {
+      debugPrint('Lỗi tải giỏ hàng: $e');
+    } finally {
+      isLoading.value = false;
+      isFetchingMore.value = false;
+    }
+  }
+
+  int _getStoreId(Map<String, dynamic> item) {
+    final id = item['store_id'] ?? 0;
+    return int.tryParse(id.toString()) ?? 0;
+  }
+  void _calculateGroupedItems() {
     Map<int, Map<String, dynamic>> groupedData = {};
     for (var item in cartItems) {
-      if (item is! Map<String, dynamic>) continue;
-      int storeId = int.tryParse(item['store_id']?.toString() ?? '0') ?? 0;
+      int storeId = _getStoreId(item);
       String storeName = item['store_name'] ?? 'Cửa hàng khác';
       if (!groupedData.containsKey(storeId)) {
         groupedData[storeId] = {
@@ -33,22 +111,17 @@ class CartController extends GetxController {
       }
       groupedData[storeId]!['items'].add(item);
     }
-    return groupedData.values.toList();
+    groupedCartItems.value = groupedData.values.toList();
   }
+  List<Map<String, dynamic>> get groupedByStore => groupedCartItems;
   bool isStoreFullySelected(int storeId) {
-    final storeItems = cartItems.where((item) {
-      final id = item['store_id'] ?? item['product']?['store_id'] ?? 0;
-      return id == storeId;
-    });
+    final storeItems = cartItems.where((item) => _getStoreId(item) == storeId);
     if (storeItems.isEmpty) return false;
     return storeItems.every((item) => selectedItemIds.contains(item['id']));
   }
   void toggleStoreSelection(int storeId, bool? value) {
     final isSelected = value ?? false;
-    final storeItems = cartItems.where((item) {
-      final id = item['store_id'] ?? item['product']?['store_id'] ?? 0;
-      return id == storeId;
-    });
+    final storeItems = cartItems.where((item) => _getStoreId(item) == storeId);
 
     for (var item in storeItems) {
       int itemId = item['id'];
@@ -59,6 +132,7 @@ class CartController extends GetxController {
       }
     }
   }
+
   double get totalAmount {
     final selectedItems = cartItems.where((item) => selectedItemIds.contains(item['id']));
     return selectedItems.fold(0.0, (sum, item) {
@@ -75,6 +149,7 @@ class CartController extends GetxController {
       return sum + quantity;
     });
   }
+
   void toggleSelectAll() {
     if (isAllSelected) {
       selectedItemIds.clear();
@@ -82,27 +157,12 @@ class CartController extends GetxController {
       selectedItemIds.assignAll(cartItems.map((item) => item['id'] as int).toList());
     }
   }
+
   void toggleSelection(int cartItemId) {
     if (selectedItemIds.contains(cartItemId)) {
       selectedItemIds.remove(cartItemId);
     } else {
       selectedItemIds.add(cartItemId);
-    }
-  }
-  Future<void> fetchCart() async {
-    try {
-      isLoading.value = true;
-      final response = await _dio.get(ApiConstants.getCart);
-      if (response.statusCode == 200) {
-        print('$response.data');
-        final data = response.data as List<dynamic>;
-        cartItems.value = data.map((item) => item as Map<String, dynamic>).toList();
-        selectedItemIds.removeWhere((id) => !cartItems.any((item) => item['id'] == id));
-      }
-    } catch (e) {
-      print('Lỗi tải giỏ hàng: $e');
-    } finally {
-      isLoading.value = false;
     }
   }
 
@@ -111,8 +171,10 @@ class CartController extends GetxController {
       Get.snackbar('Thông báo', 'Vui lòng chọn ít nhất 1 sản phẩm để thanh toán');
       return;
     }
+
     final selectedItems = cartItems.where((item) => selectedItemIds.contains(item['id'])).toList();
-    final storeIds = selectedItems.map((item) => item['store_id']).toSet();
+    final storeIds = selectedItems.map((item) => _getStoreId(item)).toSet();
+
     if (storeIds.length > 1) {
       Get.snackbar(
         'Chú ý',
@@ -123,13 +185,14 @@ class CartController extends GetxController {
       );
       return;
     }
+
     List<Map<String, dynamic>> checkoutData = selectedItems.map((item) {
       return {
         'cart_item_id': item['id'],
         'product_id': item['product'],
         'store_id': storeIds.first,
         'product_name': item['product_name'] ?? 'Sản phẩm',
-        'product_image': item['product_image'],
+        'product_image': item['image'],
         'price': item['product_price'] ?? 0,
         'quantity': item['quantity'],
       };
@@ -137,6 +200,7 @@ class CartController extends GetxController {
 
     Get.toNamed(AppRoutes.checkout, arguments: checkoutData);
   }
+
   Future<void> addToCart(int productId, {int quantity = 1}) async {
     try {
       final response = await _dio.post(
@@ -155,10 +219,23 @@ class CartController extends GetxController {
           colorText: Colors.green[800],
           duration: const Duration(seconds: 2),
         );
-        fetchCart();
+        fetchCart(isRefresh: true);
       }
     } on DioException catch (e) {
-      String errorMsg = e.response?.data['error'] ?? e.message ?? 'Lỗi kết nối';
+      String errorMsg = 'Lỗi kết nối';
+
+      if (e.response != null) {
+        if (e.response?.statusCode == 500) {
+          errorMsg = 'Lỗi hệ thống máy chủ (500)';
+        } else if (e.response?.data is Map<String, dynamic>) {
+          errorMsg = (e.response?.data as Map<String, dynamic>)['error'] ?? 'Lỗi không xác định từ server';
+        } else {
+          errorMsg = e.message ?? 'Lỗi kết nối mạng';
+        }
+      } else {
+        errorMsg = e.message ?? 'Không thể kết nối đến máy chủ';
+      }
+
       Get.snackbar('Lỗi', 'Không thể thêm sản phẩm: $errorMsg');
     } catch (e) {
       Get.snackbar('Lỗi', 'Đã xảy ra lỗi không xác định: $e');
@@ -169,7 +246,6 @@ class CartController extends GetxController {
     if (newQuantity < 1) return;
     int index = cartItems.indexWhere((item) => item['id'] == itemId);
     if (index == -1) return;
-
     int oldQuantity = cartItems[index]['quantity'];
     cartItems[index]['quantity'] = newQuantity;
     cartItems.refresh();
@@ -179,10 +255,8 @@ class CartController extends GetxController {
         ApiConstants.updateCart(itemId),
         data: {'quantity': newQuantity},
       );
-
       if (response.statusCode == 200) {
-        cartItems[index] = response.data as Map<String, dynamic>;
-        cartItems.refresh();
+        Get.snackbar('Thành công', 'Đã cập nhật số lượng');
       }
     } on DioException catch (e) {
       cartItems[index]['quantity'] = oldQuantity;
@@ -202,7 +276,6 @@ class CartController extends GetxController {
       if (response.statusCode == 200 || response.statusCode == 204) {
         cartItems.removeWhere((item) => item['id'] == itemId);
         selectedItemIds.remove(itemId);
-
         Get.snackbar(
           'Thành công',
           'Đã xóa sản phẩm khỏi giỏ hàng',
@@ -243,11 +316,10 @@ class CartController extends GetxController {
       isLoading.value = false;
     }
   }
+
   String formatPrice(dynamic priceValue) {
     double price = double.tryParse(priceValue?.toString() ?? '0') ?? 0;
-    return price.toStringAsFixed(0).replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]}.',
-    );
+    final formatter = NumberFormat.decimalPattern('vi_VN');
+    return formatter.format(price);
   }
 }

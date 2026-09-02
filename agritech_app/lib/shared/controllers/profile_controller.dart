@@ -72,7 +72,6 @@ class ProfileController extends GetxController {
 
       if (response.statusCode == 200) {
         final data = response.data;
-
         userData.value = data;
         firstName.value = data['first_name'] ?? 'Người dùng';
         lastName.value = data['last_name'] ?? '';
@@ -87,7 +86,7 @@ class ProfileController extends GetxController {
         description.value = data['description'] ?? '';
         isVerified.value = data['is_verified'] ?? false;
 
-        bankId.value = data['bank_id'] ?? '';
+        bankId.value = data['bank'] ?? '';
         bankAccountNo.value = data['bank_account_no'] ?? '';
         bankAccountName.value = data['bank_account_name'] ?? '';
       }

@@ -12,11 +12,25 @@ class DebtController extends GetxController {
   var isLoadingBalances = false.obs;
   var debtTransactions = <Map<String, dynamic>>[].obs;
   var isLoadingTransactions = false.obs;
+  var isSubmittingRepayment = false.obs;
+  var currentRole = ''.obs;
 
   @override
   void onInit() {
     super.onInit();
+    loadCurrentRole();
     fetchTotalDebtSummary();
+  }
+  Future<void> loadCurrentRole() async {
+    try {
+      final response = await _dio.get(ApiConstants.getUserProfile);
+      if (response.statusCode == 200) {
+        final data = response.data;
+        currentRole.value = data['role'];
+      }
+    } on DioException catch (e) {
+      print("Lỗi tải vai trò người dùng: ${e.message}");
+    }
   }
   Future<void> fetchTotalDebtSummary() async {
     try {
@@ -58,6 +72,31 @@ class DebtController extends GetxController {
       Get.snackbar('Lỗi', 'Không thể tải lịch sử giao dịch');
     } finally {
       isLoadingTransactions.value = false;
+    }
+  }
+  Future<void> addRepayment(int debtId, double amount, {String? note}) async {
+    try {
+      isSubmittingRepayment.value = true;
+      final response = await _dio.post(
+        ApiConstants.postRepayment(debtId),
+        data: {
+          'amount': amount,
+          'note': note ?? 'Nông dân thanh toán nợ',
+          'type': 'DECREASE',
+        },
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        Get.snackbar('Thành công', 'Đã ghi nhận khoản trả nợ');
+        await fetchTransactions(debtId);
+        await fetchTotalDebtSummary();
+        await fetchDebtBalances();
+      }
+    } on DioException catch (e) {
+      print("Lỗi ghi nhận trả nợ: ${e.message}");
+      Get.snackbar('Lỗi', 'Không thể ghi nhận khoản trả nợ');
+    } finally {
+      isSubmittingRepayment.value = false;
     }
   }
   String formatCurrency(dynamic amount) {

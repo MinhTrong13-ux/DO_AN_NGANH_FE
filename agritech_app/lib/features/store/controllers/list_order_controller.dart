@@ -52,65 +52,91 @@ final List<Map<String, String>> tabStatusMapping = [
 
 class ListOrderController extends GetxController {
   final Dio _dio = ApiClient.instance;
-
   var isLoading = false.obs;
+  var isFetchingMore = false.obs;
+  var hasNextPage = true.obs;
+  int currentPage = 1;
   var orders = <Map<String, dynamic>>[].obs;
   var selectedTabIndex = 0.obs;
   var searchQuery = ''.obs;
-  var currentPage = 1.obs;
-  var hasNext = false.obs;
-  var hasPrevious = false.obs;
 
   @override
   void onInit() {
     super.onInit();
-    fetchOrders(page: 1);
+    fetchOrders(isRefresh: true);
   }
+  Future<void> fetchOrders({bool isRefresh = false}) async {
+    if (isRefresh) {
+      currentPage = 1;
+      hasNextPage.value = true;
+    }
 
-  Future<void> fetchOrders({String search = '', int page = 1}) async {
+    if (!hasNextPage.value || isFetchingMore.value) return;
+
     try {
-      isLoading.value = true;
-      currentPage.value = page;
+      if (isRefresh) {
+        isLoading.value = true;
+      } else {
+        isFetchingMore.value = true;
+      }
 
       String statusFilter = tabStatusMapping[selectedTabIndex.value]['status']!;
-
-      Map<String, dynamic> queryParams = {'page': page};
+      Map<String, dynamic> queryParams = {'page': currentPage};
 
       if (statusFilter.isNotEmpty) {
         queryParams['status'] = statusFilter;
       }
-      if (search.isNotEmpty) {
-        queryParams['search'] = search;
+      if (searchQuery.value.isNotEmpty) {
+        queryParams['search'] = searchQuery.value;
       }
 
       final response = await _dio.get(ApiConstants.orders, queryParameters: queryParams);
 
       if (response.statusCode == 200) {
         final data = response.data;
+        List<Map<String, dynamic>> newOrders = [];
+
         if (data is Map<String, dynamic> && data.containsKey('results')) {
-          orders.value = List<Map<String, dynamic>>.from(data['results']);
-          hasNext.value = data['next'] != null;
-          hasPrevious.value = data['previous'] != null;
+          newOrders = List<Map<String, dynamic>>.from(data['results']);
+          hasNextPage.value = data['next'] != null;
         } else if (data is List) {
-          orders.value = List<Map<String, dynamic>>.from(data);
-          hasNext.value = hasPrevious.value = false;
+          newOrders = List<Map<String, dynamic>>.from(data);
+          hasNextPage.value = false;
+        }
+
+        if (isRefresh) {
+          orders.assignAll(newOrders);
+        } else {
+          final existingIds = orders.map((e) => e['id']).toSet();
+          final itemsToAdd = newOrders.where((item) => !existingIds.contains(item['id'])).toList();
+          print("$orders");
+          orders.addAll(itemsToAdd);
+        }
+
+        if (hasNextPage.value) {
+          currentPage++;
         }
       }
     } on DioException catch (e) {
       Get.snackbar('Lỗi', 'Không thể tải danh sách đơn hàng', backgroundColor: Colors.red[100]);
     } finally {
       isLoading.value = false;
+      isFetchingMore.value = false;
+    }
+  }
+  void loadMore() {
+    if (hasNextPage.value && !isFetchingMore.value && !isLoading.value) {
+      fetchOrders(isRefresh: false);
     }
   }
   void changeTab(int index) {
     if (selectedTabIndex.value == index) return;
     selectedTabIndex.value = index;
-    fetchOrders(page: 1);
+    fetchOrders(isRefresh: true);
   }
-  void goToPage(int page) {
-    if (page > 0) {
-      fetchOrders(page: page);
-    }
+  void searchOrders(String query) {
+    searchQuery.value = query;
+    fetchOrders(isRefresh: true);
   }
 
   Future<bool> changeOrderStatus(int orderId, String newStatus) async {
@@ -119,16 +145,17 @@ class ListOrderController extends GetxController {
       final response = await _dio.patch(ApiConstants.changeStatus(orderId), data: {'status': newStatus});
       Get.back();
 
-      if(response.statusCode == 200) {
+      if (response.statusCode == 200) {
         Get.snackbar('Thành công', 'Cập nhật trạng thái thành công', backgroundColor: Colors.green[100], colorText: Colors.green[900]);
+        fetchOrders(isRefresh: true);
         return true;
       } else {
-        Get.snackbar('Thất bại', 'Đã có lỗi xảy ra', backgroundColor: Colors.red[100]);
+        Get.snackbar('Thất bại', 'Có lỗi xảy ra!', backgroundColor: Colors.red[100]);
         return false;
       }
     } catch (e) {
       Get.back();
-      Get.snackbar('Thất bại', 'Đã có lỗi xảy ra', backgroundColor: Colors.red[100]);
+      Get.snackbar('Thất bại', 'Sản phẩm đã giao không thể hủy hoặc bạn đang cố đi ngược lại quy trình vận đơn!', backgroundColor: Colors.red[100]);
       return false;
     }
   }

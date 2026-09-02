@@ -9,6 +9,7 @@ class ProductScreen extends StatelessWidget {
   ProductScreen({super.key});
   final ProductController controller = Get.put(ProductController());
   final formatCurrency = NumberFormat.currency(locale: 'vi_VN', symbol: 'VND');
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -32,21 +33,22 @@ class ProductScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Expanded(
             child: Obx(() {
-              if (controller.isLoading.value) {
+              if (controller.isLoading.value && controller.productList.isEmpty) {
                 return const Center(child: CircularProgressIndicator(color: Colors.green));
               }
-              if (controller.errorMessage.value.isNotEmpty) {
+
+              if (controller.errorMessage.value.isNotEmpty && controller.productList.isEmpty) {
                 return Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                          controller.errorMessage.value,
-                          style: const TextStyle(color: Colors.red, fontSize: 16)
+                        controller.errorMessage.value,
+                        style: const TextStyle(color: Colors.red, fontSize: 16),
                       ),
                       const SizedBox(height: 12),
                       ElevatedButton(
-                        onPressed: () => controller.fetchProducts(search: controller.searchQuery.value),
+                        onPressed: () => controller.fetchProducts(isRefresh: true),
                         style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
                         child: const Text('Thử lại', style: TextStyle(color: Colors.white)),
                       )
@@ -54,6 +56,7 @@ class ProductScreen extends StatelessWidget {
                   ),
                 );
               }
+
               if (controller.productList.isEmpty) {
                 return Center(
                   child: Text(
@@ -64,17 +67,51 @@ class ProductScreen extends StatelessWidget {
                   ),
                 );
               }
-              return ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                itemCount: controller.productList.length,
-                itemBuilder: (context, index) {
-                  return _buildProductCard(controller.productList[index]);
-                },
+
+              return RefreshIndicator(
+                color: Colors.green,
+                onRefresh: () => controller.fetchProducts(isRefresh: true),
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (ScrollNotification scrollInfo) {
+                    if (scrollInfo.metrics.pixels >= scrollInfo.metrics.maxScrollExtent - 200) {
+                      controller.loadMore();
+                    }
+                    return false;
+                  },
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    itemCount: controller.productList.length + 1,
+                    itemBuilder: (context, index) {
+                      if (index == controller.productList.length) {
+                        return Obx(() {
+                          if (controller.isFetchingMore.value) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16.0),
+                              child: Center(child: CircularProgressIndicator(color: Colors.green)),
+                            );
+                          }
+                          if (!controller.hasNextPage.value && controller.productList.isNotEmpty) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 16.0),
+                              child: Center(
+                                child: Text(
+                                  'Đã tải hết sản phẩm',
+                                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                                ),
+                              ),
+                            );
+                          }
+                          return const SizedBox(height: 16);
+                        });
+                      }
+                      return _buildProductCard(controller.productList[index]);
+                    },
+                  ),
+                ),
               );
             }),
           ),
-          const SizedBox(height: 8),
-          _buildPaginationBar(),
         ],
       ),
       floatingActionButton: FloatingActionButton(
@@ -82,7 +119,7 @@ class ProductScreen extends StatelessWidget {
           Get.toNamed(AppRoutes.postProduct);
         },
         backgroundColor: Colors.green,
-        child: const Icon(Icons.add,color: Colors.white,),
+        child: const Icon(Icons.add, color: Colors.white),
       ),
     );
   }
@@ -204,7 +241,7 @@ class ProductScreen extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       onSelected: (String value) {
         if (value == 'edit') {
-         controller.goToUpdateProduct(product);
+          controller.goToUpdateProduct(product);
         } else if (value == 'delete') {
           _showDeleteConfirmDialog(product['id']);
         }
@@ -257,6 +294,7 @@ class ProductScreen extends StatelessWidget {
       ),
     );
   }
+
   Widget _buildProductImage(String imageUrl) {
     if (imageUrl.isEmpty) {
       return Container(
@@ -279,6 +317,7 @@ class ProductScreen extends StatelessWidget {
       ),
     );
   }
+
   Widget _buildStatusBadge(String status) {
     Color bgColor = Colors.grey[200]!;
     Color textColor = Colors.black87;
@@ -306,48 +345,5 @@ class ProductScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-  Widget _buildPaginationBar() {
-    return Obx(() {
-      if (!controller.hasNext.value && !controller.hasPrevious.value) {
-        return const SizedBox.shrink();
-      }
-      return Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Colors.grey[200]!)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            OutlinedButton.icon(
-              onPressed: controller.hasPrevious.value
-                  ? () => controller.goToPage(controller.currentPage.value - 1)
-                  : null,
-              icon: const Icon(Icons.chevron_left, size: 20),
-              label: const Text('Trước'),
-            ),
-            Text(
-              'Trang ${controller.currentPage.value}',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-            ),
-
-            OutlinedButton(
-              onPressed: controller.hasNext.value
-                  ? () => controller.goToPage(controller.currentPage.value + 1)
-                  : null,
-              child: const Row(
-                children: [
-                  Text('Sau'),
-                  SizedBox(width: 4),
-                  Icon(Icons.chevron_right, size: 20),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    });
   }
 }

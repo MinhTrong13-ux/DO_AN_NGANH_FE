@@ -38,11 +38,12 @@ class CartScreen extends StatelessWidget {
         ],
       ),
       body: Obx(() {
-        if (controller.isLoading.value) {
+        if (controller.isLoading.value && controller.cartItems.isEmpty) {
           return Center(
             child: CircularProgressIndicator(color: primaryGreen),
           );
         }
+
         if (controller.cartItems.isEmpty) {
           return _buildEmptyCart();
         }
@@ -52,12 +53,50 @@ class CartScreen extends StatelessWidget {
         return Column(
           children: [
             Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.all(12.0),
-                itemCount: groupedList.length,
-                itemBuilder: (context, index) {
-                  return _buildStoreGroupCard(groupedList[index]);
+              // Thêm RefreshIndicator để pull-to-refresh
+              child: RefreshIndicator(
+                color: primaryGreen,
+                onRefresh: () async {
+                  await controller.fetchCart(isRefresh: true);
                 },
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(12.0),
+                  controller: controller.scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(), // Bắt buộc cho RefreshIndicator
+                  // Cộng thêm 1 item ở cuối để hiển thị Loading / Đã tải hết
+                  itemCount: groupedList.length + 1,
+                  itemBuilder: (context, index) {
+
+                    // Xử lý hiển thị phần Load More ở cuối danh sách
+                    if (index == groupedList.length) {
+                      return Obx(() {
+                        if (controller.isFetchingMore.value) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 24.0),
+                            child: Center(
+                              child: CircularProgressIndicator(color: primaryGreen),
+                            ),
+                          );
+                        }
+                        if (!controller.hasNextPage.value && controller.cartItems.isNotEmpty) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 20.0),
+                            child: Center(
+                              child: Text(
+                                'Đã tải hết giỏ hàng',
+                                style: TextStyle(color: Colors.grey, fontSize: 12),
+                              ),
+                            ),
+                          );
+                        }
+                        return const SizedBox(height: 20); // Khoảng trống an toàn nếu không tải thêm
+                      });
+                    }
+
+                    // Render các cửa hàng như bình thường
+                    return _buildStoreGroupCard(groupedList[index]);
+                  },
+                ),
               ),
             ),
             _buildECommerceBottomBar(),
@@ -122,12 +161,13 @@ class CartScreen extends StatelessWidget {
       ),
     );
   }
+
   Widget _buildCartItemCard(Map<String, dynamic> item) {
     final int itemId = item['id'];
     final String name = item['product_name'] ?? 'Sản phẩm';
     final double price = double.tryParse(item['product_price']?.toString() ?? '0') ?? 0;
     final int quantity = int.tryParse(item['quantity']?.toString() ?? '1') ?? 1;
-    final String? imageUrl = item['product_image'];
+    final String? imageUrl = item['image'];
 
     return Dismissible(
       key: Key(itemId.toString()),
@@ -244,13 +284,14 @@ class CartScreen extends StatelessWidget {
       ),
     );
   }
+
   Widget _buildECommerceBottomBar() {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, -4),
           ),
@@ -311,6 +352,7 @@ class CartScreen extends StatelessWidget {
       ),
     );
   }
+
   Widget _buildPlaceholderImage() {
     return Container(
       color: Colors.grey.shade200,

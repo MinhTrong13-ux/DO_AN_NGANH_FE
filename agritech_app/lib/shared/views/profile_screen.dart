@@ -246,7 +246,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              _buildInfoField('Ngân hàng', controller.bankId.value.isNotEmpty ? controller.bankId.value : 'Chưa cập nhật'),
+              _buildInfoField('Ngân hàng',controller.bankId.value.isNotEmpty ? controller.bankId.value : 'Chưa cập nhật'),
               _buildInfoField('Số tài khoản', controller.bankAccountNo.value.isNotEmpty ? controller.bankAccountNo.value : 'Chưa cập nhật'),
               _buildInfoField('Chủ tài khoản', controller.bankAccountName.value.isNotEmpty ? controller.bankAccountName.value : 'Chưa cập nhật'),
             ]

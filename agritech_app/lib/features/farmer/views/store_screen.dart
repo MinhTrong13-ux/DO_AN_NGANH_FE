@@ -4,15 +4,7 @@ import '../controllers/store_controller.dart';
 
 class StoreScreen extends StatelessWidget {
   final controller = Get.put(StoreController());
-  final ScrollController _scrollController = ScrollController();
-
-  StoreScreen({super.key}) {
-    _scrollController.addListener(() {
-      if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
-        controller.fetchProducts();
-      }
-    });
-  }
+  StoreScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +36,7 @@ class StoreScreen extends StatelessWidget {
                 },
                 color: Colors.green,
                 child: SingleChildScrollView(
-                  controller: _scrollController,
+                  controller: controller.scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
                   child: Padding(
                     padding: const EdgeInsets.only(top: 16.0),

@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
+import 'package:intl/intl.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/routes/app_routes.dart';
@@ -19,6 +21,7 @@ class StoreController extends GetxController {
   var isPriceAscending = true.obs;
   final Dio _dio = ApiClient.instance;
   final CartController cartController = Get.put(CartController());
+  final ScrollController scrollController = ScrollController();
 
   @override
   void onInit() {
@@ -31,6 +34,20 @@ class StoreController extends GetxController {
 
     fetchCategories();
     fetchProducts(isRefresh: true);
+    scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void onClose() {
+    scrollController.dispose();
+    super.onClose();
+  }
+  void _onScroll() {
+    if (scrollController.position.pixels >= scrollController.position.maxScrollExtent - 200) {
+      if (hasNextPage.value && !isFetchingMore.value && !isLoadingProducts.value) {
+        fetchProducts(isRefresh: false);
+      }
+    }
   }
 
   Future<void> fetchCategories() async {
@@ -55,20 +72,26 @@ class StoreController extends GetxController {
       currentPage = 1;
       hasNextPage.value = true;
     }
+
     if (!hasNextPage.value || isFetchingMore.value) return;
+
     try {
       if (isRefresh) {
         isLoadingProducts.value = true;
       } else {
         isFetchingMore.value = true;
       }
+
       Map<String, dynamic> queryParams = {'page': currentPage};
+
       if (selectedCategoryId.value != null) {
         queryParams['category'] = selectedCategoryId.value;
       }
       if (searchQuery.value.trim().isNotEmpty) {
         queryParams['search'] = searchQuery.value.trim();
       }
+      queryParams['ordering'] = isPriceAscending.value ? 'price' : '-price';
+
       final response = await _dio.get(
         ApiConstants.getProducts,
         queryParameters: queryParams,
@@ -76,6 +99,7 @@ class StoreController extends GetxController {
       if (response.statusCode == 200) {
         final data = response.data['results'] as List<dynamic>;
         final newItems = data.map((item) => item as Map<String, dynamic>).toList();
+
         if (isRefresh) {
           products.value = newItems;
         } else {
@@ -87,7 +111,6 @@ class StoreController extends GetxController {
         } else {
           hasNextPage.value = false;
         }
-        _applyCurrentSort();
       }
     } on DioException catch (e) {
       Get.snackbar('Lỗi', 'Không thể tải sản phẩm: ${e.message}');
@@ -98,38 +121,26 @@ class StoreController extends GetxController {
       isFetchingMore.value = false;
     }
   }
-
   void selectCategory(int? categoryId) {
     if (selectedCategoryId.value != categoryId) {
       selectedCategoryId.value = categoryId;
       fetchProducts(isRefresh: true);
     }
   }
-
   void sortProductsByPrice() {
     isPriceAscending.value = !isPriceAscending.value;
-    _applyCurrentSort();
-  }
-
-  void _applyCurrentSort() {
-    products.sort((a, b) {
-      double priceA = double.tryParse(a['price']?.toString() ?? '0') ?? 0;
-      double priceB = double.tryParse(b['price']?.toString() ?? '0') ?? 0;
-      return isPriceAscending.value
-          ? priceA.compareTo(priceB)
-          : priceB.compareTo(priceA);
-    });
+    fetchProducts(isRefresh: true);
   }
 
   void addToCart(int productId, {int quantity = 1}) {
     cartController.addToCart(productId, quantity: quantity);
   }
-void goToCart() {
+  void goToCart() {
     Get.toNamed(AppRoutes.cart);
-}
-void goToOrderHistory(){
+  }
+  void goToOrderHistory() {
     Get.toNamed(AppRoutes.orderHistory);
-}
+  }
   void buyNow(Map<String, dynamic> product) {
     Get.toNamed(AppRoutes.checkout, arguments: [
       {
@@ -145,9 +156,7 @@ void goToOrderHistory(){
 
   String formatPrice(String priceString) {
     double price = double.tryParse(priceString) ?? 0;
-    return price.toStringAsFixed(0).replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]}.',
-    );
+    final formatter = NumberFormat.decimalPattern('vi_VN');
+    return formatter.format(price);
   }
 }

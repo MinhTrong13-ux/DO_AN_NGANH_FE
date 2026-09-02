@@ -28,16 +28,16 @@ class ParticipantListController extends GetxController {
       isLoading.value = true;
       final response = await _dio.get(ApiConstants.getEventDetail(eventId));
       if (response.statusCode == 200) {
-        List<dynamic> rawData = response.data['results'] ?? response.data;
+        List<dynamic> rawData = response.data['results'];
         participants.value = rawData.map((item) => {
           "name": item['name'] ?? 'Không rõ',
           "location": item['location'] ?? 'Chưa cập nhật',
           "date": item['date'] ?? '',
           "avatar": item['avatar'],
-          "initials": item['initials'] ?? 'NN',
         }).toList();
       }
     } catch (e) {
+      print('Lỗi tải danh sách người tham gia: $e');
       Get.snackbar('Lỗi', 'Không thể tải danh sách người tham gia.');
     } finally {
       isLoading.value = false;

@@ -113,33 +113,28 @@ class EventScreen extends StatelessWidget {
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
-                return Center(
-                    child: CircularProgressIndicator(color: primaryColor));
+                return const Center(child: CircularProgressIndicator(color: Colors.green));
               }
               if (controller.events.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.event_busy, size: 48,
-                          color: Colors.grey.shade400),
-                      const SizedBox(height: 12),
-                      Text("Không tìm thấy sự kiện nào",
-                          style: TextStyle(color: Colors.grey.shade600)),
-                    ],
-                  ),
-                );
+                return const Center(child: Text('Không có sự kiện nào'));
               }
-
               return ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: controller.events.length,
+                controller: controller.scrollController,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                itemCount: controller.events.length + (controller.isLoadMore.value ? 1 : 0),
                 itemBuilder: (context, index) {
-                  return _buildEventCard(controller.events[index], index);
+                  if (index == controller.events.length) {
+                    return const Padding(
+                      padding: EdgeInsets.all(16.0),
+                      child: Center(child: CircularProgressIndicator(color: Colors.green)),
+                    );
+                  }
+                  final event = controller.events[index];
+                  return _buildEventCard(event, index);
                 },
               );
             }),
-          ),
+          )
         ],
       ),
     );
@@ -179,7 +174,6 @@ class EventScreen extends StatelessWidget {
       ],
     );
 
-// LOGIC NÚT BẤM
     String buttonText = status == 'ĐANG DIỄN RA' ? 'Tham Gia Ngay' : 'Tham Gia';
     Color buttonColor = primaryColor;
     bool isDisable = false;
@@ -217,18 +211,6 @@ class EventScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () {},
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: Colors.grey.shade400),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6)),
-              ),
-              child: const Text(
-                  'Xem Chi Tiết', style: TextStyle(color: Colors.black87)),
-            ),
-          ),
         ],
       );
     } else if (status == 'ĐANG DIỄN RA') {

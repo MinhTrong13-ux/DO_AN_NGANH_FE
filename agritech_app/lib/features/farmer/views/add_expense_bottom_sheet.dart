@@ -24,8 +24,9 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
   final Map<String, String> expenseCategories = {
     'FERTILIZER': 'Phân bón',
     'PESTICIDE': 'Thuốc bảo vệ thực vật',
-    'LABOR': 'Nhân công',
+    'SALARY': 'Nhân công',
     'SEED': 'Giống cây trồng',
+    'DRONE': 'Thuê máy bay',
     'OTHER': 'Chi phí khác',
   };
 

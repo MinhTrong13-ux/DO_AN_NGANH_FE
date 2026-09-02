@@ -32,10 +32,9 @@ class OrderScreen extends StatelessWidget {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
                 contentPadding: const EdgeInsets.symmetric(vertical: 0),
               ),
-               onSubmitted: (value) {
-                controller.searchQuery.value = value;
-                controller.fetchOrders(search: value, page: 1);
-            },
+              onSubmitted: (value) {
+                controller.searchOrders(value);
+              },
             ),
           ),
           const SizedBox(height: 8),
@@ -53,10 +52,9 @@ class OrderScreen extends StatelessWidget {
               }),
             )),
           ),
-
           Expanded(
             child: Obx(() {
-              if (controller.isLoading.value) {
+              if (controller.isLoading.value && controller.orders.isEmpty) {
                 return const Center(child: CircularProgressIndicator(color: Colors.green));
               }
 
@@ -64,17 +62,51 @@ class OrderScreen extends StatelessWidget {
                 return const Center(child: Text('Không có đơn hàng nào'));
               }
 
-              return ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                itemCount: controller.orders.length,
-                itemBuilder: (context, index) {
-                  return _buildOrderCard(context, controller.orders[index]);
-                },
+              return RefreshIndicator(
+                color: Colors.green[800],
+                onRefresh: () => controller.fetchOrders(isRefresh: true),
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (ScrollNotification scrollInfo) {
+                    if (scrollInfo.metrics.pixels >= scrollInfo.metrics.maxScrollExtent - 200) {
+                      controller.loadMore();
+                    }
+                    return false;
+                  },
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    itemCount: controller.orders.length + 1,
+                    itemBuilder: (context, index) {
+                      if (index == controller.orders.length) {
+                        return Obx(() {
+                          if (controller.isFetchingMore.value) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16.0),
+                              child: Center(child: CircularProgressIndicator(color: Colors.green)),
+                            );
+                          }
+                          if (!controller.hasNextPage.value && controller.orders.isNotEmpty) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16.0),
+                              child: Center(
+                                child: Text(
+                                  'Đã tải hết đơn hàng',
+                                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                                ),
+                              ),
+                            );
+                          }
+                          return const SizedBox(height: 16);
+                        });
+                      }
+
+                      return _buildOrderCard(context, controller.orders[index]);
+                    },
+                  ),
+                ),
               );
             }),
           ),
-
-          _buildPaginationBar(),
         ],
       ),
     );
@@ -103,6 +135,11 @@ class OrderScreen extends StatelessWidget {
     String statusName = OrderStatus.statusNames[status] ?? 'Không rõ';
     Color statusColor = OrderStatus.getStatusColor(status);
 
+    // Xác định xem trạng thái hiện tại có phải trạng thái cuối cùng không
+    List<String> allStatuses = OrderStatus.statusNames.keys.toList();
+    int currentStatusIndex = allStatuses.indexOf(status);
+    bool isLastStatus = currentStatusIndex == allStatuses.length - 1;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
@@ -129,6 +166,54 @@ class OrderScreen extends StatelessWidget {
           Text(order['customer_name'] ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           Text(order['customer_phone'] ?? '', style: TextStyle(color: Colors.grey[700], fontSize: 14)),
           const SizedBox(height: 12),
+          if (order['items'] != null && order['items'] is List)
+            ...((order['items'] as List).map((product) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12.0),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.network(
+                        product['image'] ?? '',
+                        width: 50,
+                        height: 50,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          width: 50,
+                          height: 50,
+                          color: Colors.grey[350],
+                          child: const Icon(Icons.image_not_supported, size: 24, color: Colors.grey),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            product['product_name'] ?? 'Tên sản phẩm',
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${product['price'] ?? 0}',
+                            style: TextStyle(fontSize: 13, color: Colors.green[800]),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      'x${product['quantity'] ?? 1}',
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              );
+            })),
           Row(
             children: [
               Container(
@@ -184,9 +269,20 @@ class OrderScreen extends StatelessWidget {
               Expanded(
                 flex: 2,
                 child: ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green[900]),
-                  child: const Text('Xác nhận', style: TextStyle(color: Colors.white)),
+                  onPressed: isLastStatus
+                      ? null
+                      : () async {
+                    String nextStatus = allStatuses[currentStatusIndex + 1];
+                    await controller.changeOrderStatus(order['id'], nextStatus);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green[900],
+                    disabledBackgroundColor: Colors.grey[400],
+                  ),
+                  child: Text(
+                      isLastStatus ? 'Hoàn tất' : 'Chuyển tiếp',
+                      style: const TextStyle(color: Colors.white)
+                  ),
                 ),
               ),
             ],
@@ -269,7 +365,6 @@ class OrderScreen extends StatelessWidget {
                           bool success = await controller.changeOrderStatus(order['id'], currentSelectedStatus);
                           if (success) {
                             Get.back();
-                            controller.fetchOrders(page: controller.currentPage.value);
                           }
                         } else {
                           Get.back();
@@ -290,48 +385,5 @@ class OrderScreen extends StatelessWidget {
       ),
       isScrollControlled: true,
     );
-  }
-
-  Widget _buildPaginationBar() {
-    return Obx(() {
-      if (!controller.hasNext.value && !controller.hasPrevious.value) {
-        return const SizedBox.shrink();
-      }
-      return Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Colors.grey[300]!)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            OutlinedButton.icon(
-              onPressed: controller.hasPrevious.value
-                  ? () => controller.goToPage(controller.currentPage.value - 1)
-                  : null,
-              icon: const Icon(Icons.chevron_left, size: 20),
-              label: const Text('Trước'),
-            ),
-            Text(
-              'Trang ${controller.currentPage.value}',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-            ),
-            OutlinedButton(
-              onPressed: controller.hasNext.value
-                  ? () => controller.goToPage(controller.currentPage.value + 1)
-                  : null,
-              child: const Row(
-                children: [
-                  Text('Sau'),
-                  SizedBox(width: 4),
-                  Icon(Icons.chevron_right, size: 20),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    });
   }
 }

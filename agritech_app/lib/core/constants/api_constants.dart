@@ -1,5 +1,5 @@
 class ApiConstants {
-  static const String baseUrl = 'http://192.168.1.116:8000';
+  static const String baseUrl = 'http://192.168.1.44:8000';
 
   // Field
   static const String getFields = '$baseUrl/fields/';
@@ -34,6 +34,7 @@ class ApiConstants {
   static String getStoreProfile(int id) => '$baseUrl/stores/$id/';
   static String changePassword = '$baseUrl/users/change-password/';
   static String getBanks = '$baseUrl/banks/';
+  static String getStoreDashboard = '$baseUrl/stores/dashboard/';
 
   //Harvest
   static const String getHarvests = '$baseUrl/harvests/';
@@ -51,8 +52,6 @@ class ApiConstants {
   //Category
   static const String getCategories = '$baseUrl/categories/';
   static String getCategoryDetail(int categoryId) => '$baseUrl/categories/$categoryId/';
-  static String deleteCategory(int categoryId) => '$baseUrl/categories/$categoryId/';
-  static String updateCategory(int categoryId) => '$baseUrl/categories/$categoryId/';
 
   //Product
   static const String getProducts = '$baseUrl/products/';
@@ -65,7 +64,7 @@ class ApiConstants {
   static const String getCart = '$baseUrl/carts/';
   static String deleteCart(int cartId) => '$baseUrl/carts/$cartId/';
   static String updateCart(int cartId) => '$baseUrl/carts/$cartId/';
-  static String deleteAllCart() => '$baseUrl/carts/';
+  static String deleteAllCart() => '$baseUrl/carts/clear/';
 
   //Order
   static const String orders = '$baseUrl/orders/';
@@ -82,6 +81,7 @@ class ApiConstants {
   static String getDebtDetail(int debtId) => '$baseUrl/debts/$debtId/';
   static String getDebtTransactions(int debtId) => '$baseUrl/debts/$debtId/transactions/';
   static String getDebtSummary = '$baseUrl/debts/summary/';
+  static String postRepayment(int debtId) => '$baseUrl/debts/$debtId/repayment/';
 
   //Event
   static const String events = '$baseUrl/events/';

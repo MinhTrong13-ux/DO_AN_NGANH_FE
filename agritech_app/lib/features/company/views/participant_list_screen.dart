@@ -173,7 +173,7 @@ class ParticipantListScreen extends StatelessWidget {
                 backgroundColor: Colors.orange[200],
                 backgroundImage: p['avatar'] != null ? NetworkImage(p['avatar']) : null,
                 child: p['avatar'] == null
-                    ? Text(p['initials'], style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold))
+                    ? Text(p['name'], style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold))
                     : null,
               ),
               title: Text(p['name'], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),

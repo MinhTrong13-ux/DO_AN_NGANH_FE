@@ -148,10 +148,10 @@ class OrderHistoryScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: Colors.grey.shade300),
                   ),
-                  child: firstItem != null && firstItem['product_image'] != null
+                  child: firstItem != null && firstItem['image'] != null
                       ? ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: Image.network(firstItem['product_image'], fit: BoxFit.cover),
+                    child: Image.network(firstItem['image'], fit: BoxFit.cover),
                   )
                       : const Icon(Icons.image_outlined, color: Colors.grey),
                 ),

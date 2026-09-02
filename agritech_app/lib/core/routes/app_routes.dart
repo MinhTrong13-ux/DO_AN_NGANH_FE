@@ -18,6 +18,7 @@ import '../../features/farmer/views/store_screen.dart';
 import '../../features/farmer/views/task_detail_screen.dart';
 import '../../features/store/views/list_order_screen.dart';
 import '../../features/store/views/products_postAndUpdate_screen.dart';
+import '../../features/store/views/store_dashboard_screen.dart';
 import '../../features/store/views/store_home_screen.dart';
 import'../../features/auth/views/register_screen.dart';
 import '../../features/farmer/views/field_registration_screen.dart';
@@ -62,6 +63,7 @@ class AppRoutes {
   static const storeHome = '/store-home';
   static const postProduct = '/post-product';
   static const listOrderScreen = '/list-order';
+  static const storeDashboard = '/store-dashboard';
 
   static final routes = [
     //Share
@@ -91,7 +93,7 @@ class AppRoutes {
     GetPage(name: storeHome, page: () =>ProductScreen()),
     GetPage(name: postProduct, page: () => ProductFormScreen()),
     GetPage(name: listOrderScreen, page: () => OrderScreen()),
-
+    GetPage(name: storeDashboard, page: () => StoreDashboardScreen()),
 
     //Company
     GetPage(name: companyMain, page: () => CompanyMainScreen()),

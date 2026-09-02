@@ -11,7 +11,6 @@ class DebtDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final Map<String, dynamic> debtBalance = Get.arguments ?? {};
     final int debtId = debtBalance['id'] ?? 0;
-    final String storeName = debtBalance['store_name'] ?? 'Đại lý';
     final dynamic totalAmount = debtBalance['total_amount'] ?? 0;
     if (debtId != 0) {
       controller.fetchTransactions(debtId);
@@ -27,7 +26,7 @@ class DebtDetailScreen extends StatelessWidget {
           onPressed: () => Get.back(),
         ),
         title: Text(
-          storeName,
+          'Chi tiết nợ',
           style: TextStyle(color: primaryGreen, fontWeight: FontWeight.bold, fontSize: 18),
         ),
         centerTitle: true,
@@ -82,8 +81,23 @@ class DebtDetailScreen extends StatelessWidget {
           ],
         ),
       ),
+      floatingActionButton: Obx(() {
+        if (controller.currentRole.value == 'store') {
+          return FloatingActionButton.extended(
+            onPressed: () => _showRepaymentPopup(context, debtId, controller),
+            backgroundColor: Colors.green,
+            icon: const Icon(Icons.price_check, color: Colors.white),
+            label: const Text(
+                'Nhận tiền trả nợ',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)
+            ),
+          );
+        }
+        return const SizedBox.shrink();
+      }),
     );
   }
+
   Widget _buildHeaderCard(dynamic totalAmount) {
     return Container(
       width: double.infinity,
@@ -124,13 +138,13 @@ class DebtDetailScreen extends StatelessWidget {
       ),
     );
   }
+
   Widget _buildTransactionCard(Map<String, dynamic> tx) {
-    final bool isIncrease = tx['transaction_type'] == 'INCREASE'; // INCREASE = Mua nợ, DECREASE = Trả nợ
+    final bool isIncrease = tx['transaction_type'] == 'INCREASE';
     final String displayType = tx['transaction_type_display'] ?? (isIncrease ? 'Mua nợ' : 'Trả nợ');
     final String amountFormatted = controller.formatCurrency(tx['amount']);
     final String note = tx['note'] ?? '';
     final String date = tx['created_at']?.toString().substring(0, 10) ?? '';
-
     final Color iconBgColor = isIncrease ? Colors.red.shade50 : Colors.green.shade50;
     final Color iconColor = isIncrease ? Colors.red.shade700 : Colors.green.shade700;
     final IconData icon = isIncrease ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded;
@@ -199,6 +213,73 @@ class DebtDetailScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showRepaymentPopup(BuildContext context, int debtId, DebtController controller) {
+    final TextEditingController amountController = TextEditingController();
+    final TextEditingController noteController = TextEditingController();
+
+    Get.defaultDialog(
+      title: 'Ghi nhận trả nợ',
+      titleStyle: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: amountController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'Số tiền (VNĐ)',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.attach_money),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: noteController,
+            decoration: const InputDecoration(
+              labelText: 'Ghi chú (Tùy chọn)',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.note_alt_outlined),
+            ),
+          ),
+        ],
+      ),
+      confirm: Obx(() => ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.green,
+          minimumSize: const Size(100, 40),
+        ),
+        onPressed: controller.isSubmittingRepayment.value
+            ? null
+            : () async {
+          final rawAmount = amountController.text.replaceAll(',', '');
+          final amount = double.tryParse(rawAmount);
+
+          if (amount != null && amount > 0) {
+            await controller.addRepayment(
+              debtId,
+              amount,
+              note: noteController.text.isNotEmpty ? noteController.text : null,
+            );
+            Get.back();
+          } else {
+            Get.snackbar('Lỗi', 'Vui lòng nhập số tiền hợp lệ lớn hơn 0');
+          }
+        },
+        child: controller.isSubmittingRepayment.value
+            ? const SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+        )
+            : const Text('Xác nhận', style: TextStyle(color: Colors.white)),
+      )),
+      cancel: TextButton(
+        onPressed: () => Get.back(),
+        child: const Text('Hủy', style: TextStyle(color: Colors.grey)),
       ),
     );
   }

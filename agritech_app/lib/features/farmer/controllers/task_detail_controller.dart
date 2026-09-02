@@ -142,8 +142,9 @@ class TaskDetailController extends GetxController {
     final Map<String, String> categories = {
       'FERTILIZER': 'Phân bón',
       'PESTICIDE': 'Thuốc bảo vệ thực vật',
-      'LABOR': 'Nhân công',
-      'SEED': 'Giống',
+      'SALARY': 'Nhân công',
+      'SEED': 'Giống cây trồng',
+      'DRONE': 'Thuê máy bay',
       'OTHER': 'Chi phí khác',
     };
 

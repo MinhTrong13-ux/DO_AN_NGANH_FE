@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:agritech_app/core/network/api_client.dart';
-import 'package:agritech_app/core/routes/app_routes.dart';
 import 'package:dio/dio.dart' as dio;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -8,6 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../shared/controllers/location_mixin.dart';
+import 'company_home_controller.dart';
+import 'company_main_controller.dart';
 
 class EventFormController extends GetxController with LocationMixin {
   final titleController = TextEditingController();
@@ -91,16 +92,25 @@ class EventFormController extends GetxController with LocationMixin {
   }
 
   Future<void> submitForm() async {
-    if (titleController.text.trim().isEmpty || contentController.text.trim().isEmpty) {
-      Get.snackbar('Thiếu thông tin', 'Vui lòng nhập tên và nội dung sự kiện', backgroundColor: Colors.red[400], colorText: Colors.white);
+    if (titleController.text
+        .trim()
+        .isEmpty || contentController.text
+        .trim()
+        .isEmpty) {
+      Get.snackbar('Thiếu thông tin', 'Vui lòng nhập tên và nội dung sự kiện',
+          backgroundColor: Colors.red[400], colorText: Colors.white);
       return;
     }
     if (selectedProvinceId.value == null || selectedCommuneId.value == null) {
-      Get.snackbar('Thiếu thông tin', 'Vui lòng chọn Tỉnh và Xã', backgroundColor: Colors.red[400], colorText: Colors.white);
+      Get.snackbar('Thiếu thông tin', 'Vui lòng chọn Tỉnh và Xã',
+          backgroundColor: Colors.red[400], colorText: Colors.white);
       return;
     }
-    if (startDate.value == null || startTime.value == null || endDate.value == null || endTime.value == null) {
-      Get.snackbar('Thiếu thông tin', 'Vui lòng chọn đầy đủ ngày giờ bắt đầu và kết thúc', backgroundColor: Colors.red[400], colorText: Colors.white);
+    if (startDate.value == null || startTime.value == null ||
+        endDate.value == null || endTime.value == null) {
+      Get.snackbar('Thiếu thông tin',
+          'Vui lòng chọn đầy đủ ngày giờ bắt đầu và kết thúc',
+          backgroundColor: Colors.red[400], colorText: Colors.white);
       return;
     }
 
@@ -111,29 +121,40 @@ class EventFormController extends GetxController with LocationMixin {
       'commune': selectedCommuneId.value,
       'start_date': _combineDateTime(startDate.value!, startTime.value!),
       'end_date': _combineDateTime(endDate.value!, endTime.value!),
-      'max_participants': int.tryParse(maxParticipantsController.text.trim()) ?? 100,
+      'max_participants': int.tryParse(maxParticipantsController.text.trim()) ??
+          100,
     };
 
     dio.FormData formData = dio.FormData.fromMap(requestData);
 
     if (selectedImage.value != null) {
       String filePath = selectedImage.value!.path;
-      String fileName = filePath.split('/').last;
-      formData.files.add(MapEntry('image', await dio.MultipartFile.fromFile(filePath, filename: fileName)));
+      String fileName = filePath
+          .split('/')
+          .last;
+      formData.files.add(MapEntry('image',
+          await dio.MultipartFile.fromFile(filePath, filename: fileName)));
     }
 
     try {
       if (isUpdate.value) {
-        final response = await _dio.put(ApiConstants.updateEvent(eventId!), data: formData);
+        final response = await _dio.put(
+            ApiConstants.updateEvent(eventId!), data: formData);
         if (response.statusCode == 200 || response.statusCode == 204) {
           Get.back(result: true);
-          Get.snackbar('Thành công', 'Cập nhật sự kiện thành công!', backgroundColor: Colors.green[600], colorText: Colors.white);
+          Get.snackbar('Thành công', 'Cập nhật sự kiện thành công!',
+              backgroundColor: Colors.green[600], colorText: Colors.white);
         }
       } else {
         final response = await _dio.post(ApiConstants.events, data: formData);
         if (response.statusCode == 200 || response.statusCode == 201) {
-          Get.snackbar('Thành công', 'Đăng sự kiện thành công!', backgroundColor: Colors.green[600], colorText: Colors.white);
-          Get.toNamed(AppRoutes.companyHome);
+          Get.snackbar('Thành công', 'Đăng sự kiện thành công!',
+              backgroundColor: Colors.green[600], colorText: Colors.white);
+          _resetForm();
+          if (Get.isRegistered<CompanyHomeController>()) {
+            Get.find<CompanyHomeController>().fetchMyEvents(isRefresh: true);
+          }
+        Get.find<CompanyMainController>().changeBottomNavIndex(0);
         }
       }
     } on dio.DioException catch (e) {
@@ -147,5 +168,20 @@ class EventFormController extends GetxController with LocationMixin {
     } catch (e) {
       print("Lỗi không xác định: $e");
     }
+  }
+  void _resetForm() {
+    titleController.clear();
+    contentController.clear();
+    maxParticipantsController.text = '100';
+    selectedImage.value = null;
+    existingImageUrl.value = null;
+    startDate.value = null;
+    startTime.value = null;
+    endDate.value = null;
+    endTime.value = null;
+    selectedProvinceId.value = null;
+    selectedCommuneId.value = null;
+    isUpdate.value = false;
+    eventId = null;
   }
 }

@@ -8,42 +8,58 @@ import 'package:flutter/material.dart';
 
 class ProductController extends GetxController {
   var isLoading = true.obs;
+  var isFetchingMore = false.obs;
   var errorMessage = ''.obs;
   var productList = <Map<String, dynamic>>[].obs;
   var searchQuery = ''.obs;
   var currentPage = 1.obs;
-  var hasNext = false.obs;
-  var hasPrevious = false.obs;
- final Dio _dio = ApiClient.instance;
+  var hasNextPage = false.obs;
+
+  final Dio _dio = ApiClient.instance;
 
   @override
   void onInit() {
     super.onInit();
     fetchProducts();
     debounce(searchQuery, (query) {
-      fetchProducts(search: query,page:1);
+      searchProducts(query);
     }, time: const Duration(milliseconds: 500));
   }
+  Future<void> fetchProducts({bool isRefresh = false}) async {
+    if (isRefresh) {
+      currentPage.value = 1;
+    }
 
-  Future<void> fetchProducts({String search = '', int page = 1}) async {
     try {
-      isLoading.value = true;
-      errorMessage.value = '';
-      final queryParams = <String, dynamic>{'page': page};
-      if (search.isNotEmpty) {
-        queryParams['search'] = search;
+      if (currentPage.value == 1) {
+        isLoading.value = true;
+      } else {
+        isFetchingMore.value = true;
       }
 
-      final response = await _dio.get(ApiConstants.getMyProducts,
+      errorMessage.value = '';
+
+      final queryParams = <String, dynamic>{'page': currentPage.value};
+      if (searchQuery.value.isNotEmpty) {
+        queryParams['search'] = searchQuery.value;
+      }
+
+      final response = await _dio.get(
+        ApiConstants.getMyProducts,
         queryParameters: queryParams,
       );
 
       if (response.statusCode == 200) {
         final List<dynamic> rawData = response.data['results'];
-        hasNext.value = response.data['next'] != null;
-        hasPrevious.value = response.data['previous'] != null;
-        currentPage.value = page;
-        productList.assignAll(rawData.cast<Map<String, dynamic>>());
+        hasNextPage.value = response.data['next'] != null;
+
+        final newItems = rawData.cast<Map<String, dynamic>>();
+
+        if (currentPage.value == 1) {
+          productList.assignAll(newItems);
+        } else {
+          productList.addAll(newItems);
+        }
       }
     } on DioException catch (e) {
       print('Lỗi lấy sản phẩm (Server): ${e.response?.statusCode} - ${e.response?.data}');
@@ -52,16 +68,24 @@ class ProductController extends GetxController {
       print("Lỗi nội bộ: $e");
     } finally {
       isLoading.value = false;
+      isFetchingMore.value = false;
     }
   }
+
+  void loadMore() {
+    if (hasNextPage.value && !isLoading.value && !isFetchingMore.value) {
+      currentPage.value++;
+      fetchProducts();
+    }
+  }
+  void searchProducts(String query) {
+    fetchProducts(isRefresh: true);
+  }
+
   void onSearchChanged(String query) {
     searchQuery.value = query;
   }
-  void goToPage(int page) {
-    if (page > 0) {
-      fetchProducts(search: searchQuery.value, page: page);
-    }
-  }
+
   Future<void> deleteProduct(int id) async {
     try {
       final response = await _dio.delete(ApiConstants.deleteProduct(id));
@@ -72,7 +96,8 @@ class ProductController extends GetxController {
           backgroundColor: Colors.green[100],
           colorText: Colors.green[900],
         );
-        fetchProducts(search: searchQuery.value, page: currentPage.value);      }
+        productList.removeWhere((item) => item['id'] == id);
+      }
     } catch (e) {
       print('Lỗi xóa sản phẩm: $e');
       Get.snackbar(
@@ -83,13 +108,14 @@ class ProductController extends GetxController {
       );
     }
   }
+
   void goToUpdateProduct(Map<String, dynamic> product) async {
     if (Get.isRegistered<ProductFormController>()) {
       Get.delete<ProductFormController>();
     }
     var result = await Get.to(() => ProductFormScreen(), arguments: {'product': product});
     if (result == true) {
-      fetchProducts();
+      fetchProducts(isRefresh: true);
     }
   }
 }
